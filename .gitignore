@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# C testinin derlenmiş hâli
+test_protokol
+test_protokol.exe
