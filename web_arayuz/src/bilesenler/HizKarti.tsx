@@ -1,6 +1,6 @@
 // Araç hızı: dört tekerin rpm'inden hesaplanır (skid steer).
 import type { EkranDurumu } from '../veri/ekranDurumu';
-import { TEKER_YARICAPI_MM } from '../veri/geciciTipler';
+import { TEKER_YARICAPI_MM } from '../veri/protokol';
 import { Kart, Satir } from './Kart';
 
 // rpm -> km/h. Çevre = 2*pi*r, dakikadaki tur sayısıyla çarpılır.

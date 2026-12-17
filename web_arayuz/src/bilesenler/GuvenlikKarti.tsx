@@ -1,6 +1,6 @@
 // Güvenlik ESP'sinin durumu (GUVENLIK_DURUM mesajı).
 import type { EkranDurumu } from '../veri/ekranDurumu';
-import { enumAdi, GuvenlikDurumu } from '../veri/geciciTipler';
+import { enumAdi, GuvenlikDurumu } from '../veri/protokol';
 import { Kart, Rozet, Satir } from './Kart';
 
 // 1/0 değerini rozet olarak gösterir.
