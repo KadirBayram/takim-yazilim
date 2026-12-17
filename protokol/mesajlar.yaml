@@ -4,6 +4,7 @@
 # Bu dosya elle düzenlenen TEK protokol dosyasıdır.
 # protokol/uretici/uret.py bu dosyadan şunları üretir:
 #   - C başlığı:   firmware/ortak/include/ika_mesajlar.h   (struct, enum, paketle/coz fonksiyonları)
+#                  (protokol/uretilen/c/ YOKTUR; C çıktısı yalnızca burada)
 #   - TypeScript:  protokol/uretilen/ts/mesajlar.ts         (arayüz ve yki-kopru)
 #   - Python:      protokol/uretilen/python/ika_protokol/   (T3 ROS 2 düğümleri ve simülatör)
 #   - Test vektörleri: protokol/test_vektorleri/*.json      (3 dilin aynı baytları ürettiğini doğrulamak için)
@@ -16,10 +17,28 @@
 #   crc16 = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF), tip+sira+veri üzerinden.
 #   UART/USB hatlarında: COBS + 0x00 ayırıcı.  UDP'de: COBS yok.
 #
+# Paket reddi (karar 17.12.2026). Alıcı paketi şu durumlarda atar:
+#   - CRC tutmuyor, uzunluk tipe uymuyor veya tip bilinmiyor
+#   - bir enum alanında tanımsız değer var (ör. lazer_adim = 7)
+#   - bir bit alanında tanımsız bit 1 (tanımsız bitler her zaman 0 gönderilir)
+#   Reddedilen paketler bir sayaçta tutulur ve telemetride "reddedilen_paket" olarak görünür.
+#   İstisna: OLAY.kod serbest u16'dır; bilinmeyen kod paketi reddettirmez (yeni kodlar eski alıcıda da görünsün).
+#
+# Aktarma (karar 17.12.2026): bir düğüm başka bir düğümün mesajını aktarırken (ör. T3, GUVENLIK_DURUM'u
+#   YKİ'ye) paketi yeniden çerçeveler: sira ve crc aktaranındır. Aynı mesaj iki yoldan gelirse
+#   (GUVENLIK_DURUM: T3 üzerinden ve GE'den doğrudan) alıcı bunları kaynak porta göre ayrı sayar.
+#
+# Sürüm kontrolü (karar 17.12.2026): HEARTBEAT, PING, PONG, KONTROL_DURUM ve ISTASYON_GIRIS
+#   "protokol_surum" taşır (= sabitler.PROTOKOL_SURUM). Uyuşmazlıkta:
+#   - Güvenlik ESP ONAY vermez,  - Kontrol ESP motor komutu 0 gönderir,
+#   - arayüz kırmızı uyarı gösterir,  - fark eden düğüm OLAY(kod = SURUM_UYUSMAZ) gönderir.
+#
+# periyot: ms sayısı, "olay" veya sabitler bölümündeki bir sabitin adı.
+#
 # "VARSAYIM" yazan her değer Ihsan tarafından onaylanmamıştır (taslak).
 # =====================================================================
 
-surum: 0.1            # TASLAK, 17.12.2026
+surum: 0.2            # TASLAK, 17.12.2026. Pakette sabitler.PROTOKOL_SURUM olarak gider (0.2 -> 2)
 
 # ---------------------------------------------------------------------
 # Hatlar
@@ -36,10 +55,14 @@ hatlar:
 # Sabitler (üreticide C #define, TS const, Python sabiti olur)
 # ---------------------------------------------------------------------
 sabitler:
+  # Protokol
+  PROTOKOL_SURUM:              2       # "surum" 0.2. surum her artınca bu da artar
   # Periyotlar ve zaman aşımları (ms)
   YKI_SURUS_PERIYOT_MS:        50      # VARSAYIM
   YKI_T3_ZAMAN_ASIMI_MS:       500     # VARSAYIM
+  YKI_GE_PERIYOT_MS:           50      # VARSAYIM
   YKI_GE_ZAMAN_ASIMI_MS:       1000    # VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı)
+  TARET_PERIYOT_MS:            50      # VARSAYIM
   T3_KE_HEARTBEAT_MS:          200     # KARAR (15.10.2026)
   T3_KE_ZAMAN_ASIMI_MS:        600     # VARSAYIM (3 heartbeat)
   KE_GE_PERIYOT_MS:            50      # VARSAYIM
@@ -56,6 +79,7 @@ sabitler:
   # Lazer (şartname 6.10, Tablo 5)
   LAZER_MIN_SURE_MS:           1000
   LAZER_MAX_DENEME:            3
+  LAZER_MAX_SURE_MS:           3000    # VARSAYIM (üst sınır; KE süreyi bununla kırpar)
   # Diğer
   ACIL_DUR_SIFIRLA_KODU:       0xA55A  # yanlışlıkla sıfırlamayı önlemek için sabit kod
   VBAT_UYARI_MV:               48000   # VARSAYIM
@@ -124,6 +148,16 @@ enumlar:
     UYARI: 1
     HATA: 2
 
+  olay_kod:                 # OLAY.kod (u16) için. KURAL: verilen numara ASLA değişmez, yeni kod sona eklenir.
+    TANIMSIZ: 0
+    SURUM_UYUSMAZ: 1              # deger = karşı tarafın protokol_surum'u
+    LAZER_RED_ARAC_HAREKETLI: 2   # deger = en büyük |rpm|
+    LAZER_RED_DENEME_BITTI: 3     # deger = deneme sayısı
+    LAZER_RED_HAZIRLA_YOK: 4      # ATES geldi ama önce HAZIRLA gelmedi
+    TARET_RED_LAZER_KILIDI: 5
+    SURUS_RED_LAZER_KILIDI: 6
+    PAKET_REDDEDILDI: 7           # deger = mesaj tipi (sayaç zaten telemetride; bu yalnızca ilk red için)
+
   motor:                    # VESC sırası (SC16IS752 #1 = M1,M2; #2 = M3,M4)
     SOL_ON: 0
     SOL_ARKA: 1
@@ -179,7 +213,7 @@ bitalanlari:
 # ---------------------------------------------------------------------
 # Mesajlar
 # tip: u8 i8 u16 i16 u32 i32 | enum:<ad> (u8) | bit:<ad> (bitalanının boyutu)
-# hatlar: [ { hat, yon, periyot } ]   periyot: ms sayısı veya "olay"
+# hatlar: [ { hat, yon, periyot } ]   periyot: ms sayısı, "olay" veya bir sabitin adı
 # ID aralıkları: 0x01-0x0F genel · 0x10-0x1F YKİ komutları · 0x20-0x2F T3->KE
 #                0x30-0x3F KE<->GE · 0x40-0x4F ikart telemetri · 0x50-0x5F T3 · 0x60-0x6F istasyon
 # ---------------------------------------------------------------------
@@ -190,15 +224,16 @@ mesajlar:
     ad: HEARTBEAT
     aciklama: "T3 -> Kontrol ESP canlılık sinyali. Gelmezse KE motorları durdurur."
     hatlar:
-      - { hat: T3_KE, yon: T3->KE, periyot: 200 }
+      - { hat: T3_KE, yon: T3->KE, periyot: T3_KE_HEARTBEAT_MS }
     alanlar:
+      - { ad: protokol_surum,    tip: u16, aciklama: "PROTOKOL_SURUM; uyuşmazsa KE motor komutu 0 gönderir" }
       - { ad: kaynak,            tip: enum:dugum }
       - { ad: durum,             tip: enum:sistem_durumu }
       - { ad: calisma_suresi_ms, tip: u32 }
 
   - id: 0x02
     ad: OLAY
-    aciklama: "Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kod listesi ilk sürümde serbest, sonra tablo yapılacak."
+    aciklama: "Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kodlar enumlar.olay_kod'da."
     hatlar:
       - { hat: T3_KE,  yon: KE->T3, periyot: olay }
       - { hat: KE_GE,  yon: "GE->KE", periyot: olay }
@@ -207,7 +242,7 @@ mesajlar:
     alanlar:
       - { ad: kaynak,   tip: enum:dugum }
       - { ad: seviye,   tip: enum:olay_seviye }
-      - { ad: kod,      tip: u16 }
+      - { ad: kod,      tip: u16, aciklama: "enumlar.olay_kod. Serbest u16: bilinmeyen kod paketi reddettirmez" }
       - { ad: deger,    tip: i32 }
       - { ad: zaman_ms, tip: u32, aciklama: "kaynağın açılıştan beri saati" }
 
@@ -218,6 +253,7 @@ mesajlar:
       - { hat: YKI_T3, yon: YKI->T3, periyot: 1000 }
       - { hat: YKI_GE, yon: YKI->GE, periyot: 1000 }
     alanlar:
+      - { ad: protokol_surum, tip: u16 }
       - { ad: yki_zaman_ms, tip: u32 }
       - { ad: yol,          tip: enum:baglanti_yolu }
 
@@ -227,6 +263,7 @@ mesajlar:
       - { hat: YKI_T3, yon: T3->YKI, periyot: olay }
       - { hat: YKI_GE, yon: GE->YKI, periyot: olay }
     alanlar:
+      - { ad: protokol_surum, tip: u16, aciklama: "cevaplayanın kendi PROTOKOL_SURUM'u (PING'den kopyalanmaz)" }
       - { ad: yki_zaman_ms, tip: u32, aciklama: "PING'den aynen kopyalanır" }
       - { ad: cevaplayan,   tip: enum:dugum }
       - { ad: yol,          tip: enum:baglanti_yolu }
@@ -236,12 +273,13 @@ mesajlar:
     ad: YKI_SURUS
     aciklama: "Operatörün sürüş komutu. Aynı zamanda YKİ -> T3 heartbeat'idir: gelmezse T3 sıfır hız gönderir."
     hatlar:
-      - { hat: YKI_T3, yon: YKI->T3, periyot: 50 }
+      - { hat: YKI_T3, yon: YKI->T3, periyot: YKI_SURUS_PERIYOT_MS }
     alanlar:
       - { ad: dogrusal_hiz, tip: i16, birim: mm/s }
       - { ad: acisal_hiz,   tip: i16, birim: mrad/s, aciklama: "pozitif = sola dönüş" }
       - { ad: hiz_siniri,   tip: u8,  birim: "%",   aciklama: "istasyon POT1, 0-100" }
-      - { ad: acil_dur,     tip: u8,  aciklama: "1 = istasyon E-STOP basılı" }
+      - { ad: acil_dur,     tip: u8,  aciklama: "1 = istasyon E-STOP basılı veya istasyon USB kopuk (YKI_GUVENLIK ile aynı anlam)" }
+      - { ad: neden,        tip: bit:acil_dur_nedeni }
       - { ad: yol,          tip: enum:baglanti_yolu }
       - { ad: yki_zaman_ms, tip: u32 }
 
@@ -249,7 +287,7 @@ mesajlar:
     ad: YKI_GUVENLIK
     aciklama: "YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026)."
     hatlar:
-      - { hat: YKI_GE, yon: YKI->GE, periyot: 50 }
+      - { hat: YKI_GE, yon: YKI->GE, periyot: YKI_GE_PERIYOT_MS }
     alanlar:
       - { ad: acil_dur,           tip: u8, aciklama: "1 = istasyon E-STOP basılı veya istasyon USB kopuk" }
       - { ad: neden,              tip: bit:acil_dur_nedeni }
@@ -287,8 +325,8 @@ mesajlar:
     ad: TARET_KOMUT
     aciklama: "Taret yatay/dikey. Lazer HAZIRLA veya ATES adımındayken KE reddeder (lazer kilidi)."
     hatlar:
-      - { hat: YKI_T3, yon: YKI->T3, periyot: 50 }
-      - { hat: T3_KE,  yon: T3->KE,  periyot: 50 }
+      - { hat: YKI_T3, yon: YKI->T3, periyot: TARET_PERIYOT_MS }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: TARET_PERIYOT_MS }
     alanlar:
       - { ad: cikis,   tip: enum:taret_cikis }
       - { ad: kontrol, tip: enum:taret_kontrol }
@@ -312,7 +350,7 @@ mesajlar:
       - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
     alanlar:
       - { ad: adim,    tip: enum:lazer_adim }
-      - { ad: sure_ms, tip: u16, aciklama: "ATES için; LAZER_MIN_SURE_MS'den küçükse KE bunu kullanır" }
+      - { ad: sure_ms, tip: u16, aciklama: "ATES için. KE gerçek süreyi şöyle alır: sure_ms'i LAZER_MIN_SURE_MS..LAZER_MAX_SURE_MS aralığına kırpar" }
 
   - id: 0x18
     ad: KOSU_KOMUT
@@ -339,8 +377,9 @@ mesajlar:
     ad: KONTROL_DURUM
     aciklama: "KE -> GE. Aynı zamanda KE heartbeat'idir."
     hatlar:
-      - { hat: KE_GE, yon: KE->GE, periyot: 50 }
+      - { hat: KE_GE, yon: KE->GE, periyot: KE_GE_PERIYOT_MS }
     alanlar:
+      - { ad: protokol_surum, tip: u16, aciklama: "uyuşmazsa GE ONAY vermez" }
       - { ad: durum,          tip: enum:sistem_durumu }
       - { ad: t3_baglanti,    tip: u8, aciklama: "1 = T3 heartbeat geliyor" }
       - { ad: arac_hareketli, tip: u8, aciklama: "1 = herhangi bir |rpm| eşik üstünde" }
@@ -352,7 +391,7 @@ mesajlar:
     ad: GUVENLIK_DURUM
     aciklama: "Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür)."
     hatlar:
-      - { hat: KE_GE,  yon: GE->KE,  periyot: 50 }
+      - { hat: KE_GE,  yon: GE->KE,  periyot: KE_GE_PERIYOT_MS }
       - { hat: T3_KE,  yon: KE->T3,  periyot: 100 }
       - { hat: YKI_T3, yon: T3->YKI, periyot: 100 }
       - { hat: YKI_GE, yon: GE->YKI, periyot: 100 }
@@ -368,6 +407,7 @@ mesajlar:
       - { ad: yki_son_ms,     tip: u16, birim: ms, aciklama: "son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç)" }
       - { ad: wifi_rssi,      tip: i8,  birim: dBm }
       - { ad: reset_nedeni,   tip: u8,  aciklama: "esp_reset_reason() değeri" }
+      - { ad: reddedilen_paket, tip: u16, aciklama: "GE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar)" }
 
   # ======================= ikart telemetrisi (KE -> T3 -> YKİ) =======================
   - id: 0x40
@@ -414,6 +454,7 @@ mesajlar:
       - { ad: sicaklik_ntc2,   tip: i16, birim: "0.1 C" }
       - { ad: su_algilandi,    tip: u8 }
       - { ad: t3_kayip_paket,  tip: u16 }
+      - { ad: reddedilen_paket, tip: u16, aciklama: "KE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar)" }
       - { ad: hata_kodu,       tip: u16 }
 
   - id: 0x42
@@ -456,6 +497,7 @@ mesajlar:
       - { ad: otonom_asama,   tip: u8,  aciklama: "0 = yok; aşama listesi T3'te tanımlanacak" }
       - { ad: ikart_baglanti, tip: u8 }
       - { ad: yki_kayip_yuzde, tip: u8, birim: "%" }
+      - { ad: reddedilen_paket, tip: u16, aciklama: "T3'ün açılıştan beri reddettiği paket sayısı (bütün hatlar)" }
 
   # ======================= İstasyon ESP <-> PC =======================
   - id: 0x60
@@ -464,6 +506,7 @@ mesajlar:
     hatlar:
       - { hat: IST_PC, yon: ESP->PC, periyot: 20 }
     alanlar:
+      - { ad: protokol_surum, tip: u16, aciklama: "uyuşmazsa PC E-STOP gibi davranır ve kırmızı uyarı gösterir" }
       - { ad: surus_x,    tip: i16, aciklama: "-1000..1000, kalibre edilmiş, ölü bölge uygulanmış" }
       - { ad: surus_y,    tip: i16 }
       - { ad: taret_x,    tip: i16 }
@@ -475,6 +518,7 @@ mesajlar:
       - { ad: butonlar,   tip: bit:istasyon_butonlari }
       - { ad: anahtarlar, tip: bit:istasyon_anahtarlari }
       - { ad: estop,      tip: u8, aciklama: "1 = basılı veya kablo kopuk (NC kontak)" }
+      - { ad: reddedilen_paket, tip: u16, aciklama: "istasyon ESP'nin reddettiği ISTASYON_CIKIS sayısı" }
 
   - id: 0x61
     ad: ISTASYON_CIKIS

@@ -1,0 +1,13 @@
+{
+  "ad": "TARET_KOMUT",
+  "tip": 21,
+  "sira": 5376,
+  "alanlar": {
+    "cikis": 1,
+    "kontrol": 0,
+    "yatay": -31194,
+    "dikey": 12655
+  },
+  "cerceve_hex": "150015010026866f317793",
+  "cobs_hex": "02150315010726866f31779300"
+}

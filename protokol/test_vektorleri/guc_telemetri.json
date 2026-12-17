@@ -1,0 +1,13 @@
+{
+  "ad": "GUC_TELEMETRI",
+  "tip": 66,
+  "sira": 16896,
+  "alanlar": {
+    "gerilim": 36007,
+    "akim": -18448,
+    "guc": 58169,
+    "tuketilen_mah": 3475017346
+  },
+  "cerceve_hex": "420042a78cf0b739e3828e20cf5efd",
+  "cobs_hex": "02420e42a78cf0b739e3828e20cf5efd00"
+}

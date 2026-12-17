@@ -1,0 +1,16 @@
+{
+  "ad": "YKI_SURUS",
+  "tip": 16,
+  "sira": 4096,
+  "alanlar": {
+    "dogrusal_hiz": 27737,
+    "acisal_hiz": 6050,
+    "hiz_siniri": 235,
+    "acil_dur": 52,
+    "neden": 1365,
+    "yol": 0,
+    "yki_zaman_ms": 2131292175
+  },
+  "cerceve_hex": "100010596ca217eb345505000ff0087ff8c8",
+  "cobs_hex": "02100a10596ca217eb345505070ff0087ff8c800"
+}

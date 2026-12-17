@@ -1,0 +1,29 @@
+{
+  "ad": "IKART_DURUM",
+  "tip": 65,
+  "sira": 16640,
+  "alanlar": {
+    "durum": 5,
+    "neden": 1365,
+    "pdb_ok": 250,
+    "v12_mv": 13379,
+    "vsys_mv": 57228,
+    "yukler": 21,
+    "lazer_acik": 30,
+    "lazer_deneme": 103,
+    "fren_istek": 176,
+    "step_istek": 249,
+    "taret_yatay": 25410,
+    "taret_dikey": 3723,
+    "taret_ev_tamam": 212,
+    "sicaklik_kart": 25885,
+    "sicaklik_ntc1": 4198,
+    "sicaklik_ntc2": -17489,
+    "su_algilandi": 248,
+    "t3_kayip_paket": 37441,
+    "reddedilen_paket": 15754,
+    "hata_kodu": 59603
+  },
+  "cerceve_hex": "410041055505fa43348cdf151e67b0f942638b0ed41d656610afbbf841928a3dd3e84658",
+  "cobs_hex": "02412341055505fa43348cdf151e67b0f942638b0ed41d656610afbbf841928a3dd3e8465800"
+}

@@ -1,0 +1,22 @@
+{
+  "ad": "ISTASYON_GIRIS",
+  "tip": 96,
+  "sira": 24576,
+  "alanlar": {
+    "protokol_surum": 2,
+    "surus_x": 19282,
+    "surus_y": -2405,
+    "taret_x": -24092,
+    "taret_y": 19757,
+    "pot1": 30838,
+    "pot2": 9151,
+    "pot3": 53000,
+    "yedek_analog": 31313,
+    "butonlar": 170,
+    "anahtarlar": 5,
+    "estop": 44,
+    "reddedilen_paket": 10101
+  },
+  "cerceve_hex": "6000600200524b9bf6e4a12d4d7678bf2308cf517aaa00052c75279f24",
+  "cobs_hex": "026003600212524b9bf6e4a12d4d7678bf2308cf517aaa07052c75279f2400"
+}

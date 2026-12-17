@@ -1,0 +1,14 @@
+{
+  "ad": "ISTASYON_CIKIS",
+  "tip": 97,
+  "sira": 24832,
+  "alanlar": {
+    "gosterge": -1464,
+    "gosterge_modu": 145,
+    "led_baglanti": 218,
+    "led_estop": 35,
+    "buzzer": 108
+  },
+  "cerceve_hex": "61006148fa91da236c44f2",
+  "cobs_hex": "02610a6148fa91da236c44f200"
+}

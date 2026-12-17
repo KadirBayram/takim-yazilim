@@ -1,0 +1,16 @@
+{
+  "ad": "KONTROL_DURUM",
+  "tip": 48,
+  "sira": 12288,
+  "alanlar": {
+    "protokol_surum": 2,
+    "durum": 1,
+    "t3_baglanti": 203,
+    "arac_hareketli": 20,
+    "fren_istek": 93,
+    "lazer_acik": 166,
+    "hata_kodu": 14319
+  },
+  "cerceve_hex": "300030020001cb145da6ef37e3fb",
+  "cobs_hex": "02300330020a01cb145da6ef37e3fb00"
+}

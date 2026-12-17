@@ -1,0 +1,12 @@
+{
+  "ad": "PING",
+  "tip": 3,
+  "sira": 768,
+  "alanlar": {
+    "protokol_surum": 2,
+    "yki_zaman_ms": 1479148143,
+    "yol": 2
+  },
+  "cerceve_hex": "03000302006f022a58027e8f",
+  "cobs_hex": "0203030302086f022a58027e8f00"
+}

@@ -1,0 +1,20 @@
+{
+  "ad": "VESC_TELEMETRI",
+  "tip": 64,
+  "sira": 16384,
+  "alanlar": {
+    "motor": 0,
+    "baglanti": 114,
+    "rpm": -835768645,
+    "akim_motor": 23044,
+    "akim_giris": 1357,
+    "gerilim_giris": 12438,
+    "sicaklik_fet": 23519,
+    "sicaklik_motor": 1832,
+    "duty": -19855,
+    "takometre": 1611521466,
+    "hata": 3
+  },
+  "cerceve_hex": "4000400072bb2e2fce045a4d059630df5b280771b2badd0d6003156d",
+  "cobs_hex": "024002401972bb2e2fce045a4d059630df5b280771b2badd0d6003156d00"
+}

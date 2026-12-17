@@ -1,0 +1,13 @@
+{
+  "ad": "YKI_GUVENLIK",
+  "tip": 17,
+  "sira": 4352,
+  "alanlar": {
+    "acil_dur": 152,
+    "neden": 1365,
+    "yol": 1,
+    "yki_zaman_ms": 1989298291
+  },
+  "cerceve_hex": "11001198550501734892765448",
+  "cobs_hex": "02110c119855050173489276544800"
+}

@@ -1,0 +1,21 @@
+{
+  "ad": "GUVENLIK_DURUM",
+  "tip": 49,
+  "sira": 12544,
+  "alanlar": {
+    "durum": 1,
+    "neden": 1365,
+    "onay": 10,
+    "kontaktor_fb": 83,
+    "fren_izin": 156,
+    "on_sarj": 229,
+    "estop_basili": 46,
+    "vbat_mv": 15735,
+    "yki_son_ms": 59584,
+    "wifi_rssi": -119,
+    "reset_nedeni": 82,
+    "reddedilen_paket": 60059
+  },
+  "cerceve_hex": "3100310155050a539ce52e773dc0e889529bead64d",
+  "cobs_hex": "023114310155050a539ce52e773dc0e889529bead64d00"
+}
