@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import type { EkranDurumu, MotorOzeti } from './ekranDurumu';
-import { BaglantiYolu, GuvenlikDurumu, SistemDurumu } from './geciciTipler';
+import { AcilDurNedeni, BaglantiYolu, GuvenlikDurumu, Motor, SistemDurumu } from './protokol';
 
 export interface SahteArizalar {
   istasyon_estop: boolean;
@@ -26,7 +26,7 @@ const BATARYA_BASLANGIC_MV = 54000;
 const HIC_GELMEDI_MS = 65535; // yaml'daki yki_son_ms ile aynı kural: 65535 = hiç
 
 // Bir motor için sahte telemetri.
-function sahteMotor(motor: number, rpm: number, zaman_s: number): MotorOzeti {
+function sahteMotor(motor: Motor, rpm: number, zaman_s: number): MotorOzeti {
   const yuk = Math.abs(rpm) / 300; // 0..1 civarı
   return {
     motor,
@@ -51,10 +51,10 @@ export function sahteDurumHesapla(zaman_s: number, ariza: SahteArizalar): EkranD
 
   // Acil durum nedeni bitleri (yaml: bitalanlari.acil_dur_nedeni)
   let neden = 0;
-  if (ariza.istasyon_estop) neden |= 1 << 0; // YKI_ESTOP
-  if (ariza.arac_estop) neden |= 1 << 1; // ARAC_ESTOP
-  if (ariza.t3_koptu) neden |= 1 << 3; // T3_BAGLANTI_YOK
-  if (ariza.ge_koptu) neden |= 1 << 5; // GE_BAGLANTI_YOK
+  if (ariza.istasyon_estop) neden |= AcilDurNedeni.YKI_ESTOP;
+  if (ariza.arac_estop) neden |= AcilDurNedeni.ARAC_ESTOP;
+  if (ariza.t3_koptu) neden |= AcilDurNedeni.T3_BAGLANTI_YOK;
+  if (ariza.ge_koptu) neden |= AcilDurNedeni.GE_BAGLANTI_YOK;
 
   const hazir = !acil_dur;
 
@@ -79,10 +79,10 @@ export function sahteDurumHesapla(zaman_s: number, ariza: SahteArizalar): EkranD
     istasyon_estop: ariza.istasyon_estop ? 1 : 0,
 
     motorlar: [
-      sahteMotor(0, sol, zaman_s), // SOL_ON
-      sahteMotor(1, sol, zaman_s), // SOL_ARKA
-      sahteMotor(2, sag, zaman_s), // SAG_ON
-      sahteMotor(3, sag, zaman_s), // SAG_ARKA
+      sahteMotor(Motor.SOL_ON, sol, zaman_s),
+      sahteMotor(Motor.SOL_ARKA, sol, zaman_s),
+      sahteMotor(Motor.SAG_ON, sag, zaman_s),
+      sahteMotor(Motor.SAG_ARKA, sag, zaman_s),
     ],
   };
 }

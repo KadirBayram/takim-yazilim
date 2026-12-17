@@ -16,9 +16,11 @@ npm run build      # tip kontrolü + dist/ çıktısı
 - `src/App.tsx`: ana ekran
 - `src/bilesenler/`: kartlar (E-STOP şeridi, bağlantı, hız, batarya, güvenlik, motorlar)
 - `src/veri/sahteVeri.ts`: sahte veri üreticisi. Alttaki sarı panelden arıza (E-STOP, bağlantı kopması) denenir.
-- `src/veri/geciciTipler.ts`: **geçici**. Enum ve sabitler yaml'dan elle kopyalandı; protokol üreticisi yazılınca silinecek.
+- `src/veri/protokol.ts`: protokole tek giriş. Sabit, enum ve mesaj tiplerini üretilen `protokol/uretilen/ts/mesajlar.ts`'den alır.
+- `src/veri/ekranDurumu.ts`: ekran özeti; alan tipleri üretilen mesaj tiplerinden gelir.
+
+`protokol/mesajlar.yaml` değişince önce depo kökünde `python protokol/uretici/uret.py`, sonra `npm run build`. Bir alan değiştiyse TypeScript hatası nerede düzeltileceğini gösterir.
 
 ## Sonraki adımlar
 
-1. Protokol üreticisi TS çıktısını verince `geciciTipler.ts` yerine onu kullan.
-2. yki-kopru hazır olunca `useSahteVeri` yerine WebSocket'ten beslenen kanca yaz.
+1. yki-kopru hazır olunca `useSahteVeri` yerine WebSocket'ten beslenen kanca yaz.

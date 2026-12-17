@@ -5,7 +5,7 @@ import {
   enumAdi,
   YKI_GE_ZAMAN_ASIMI_MS,
   YKI_T3_ZAMAN_ASIMI_MS,
-} from '../veri/geciciTipler';
+} from '../veri/protokol';
 import { Kart, Rozet, Satir } from './Kart';
 
 // Son paketten beri geçen süreye bakıp rozet çizer.

@@ -1,12 +1,12 @@
 // Ekranın en üstündeki büyük şerit: sistem durumu ve acil durdurma.
 // Acil durdurmadayken kırmızı olur ve nedenleri yazar.
 import type { EkranDurumu } from '../veri/ekranDurumu';
-import { bitAdlari, enumAdi, SistemDurumu } from '../veri/geciciTipler';
+import { AcilDurNedeni, bitAdlari, enumAdi, SistemDurumu } from '../veri/protokol';
 
 export function EstopGostergesi(props: { durum: EkranDurumu }) {
   const d = props.durum;
   const acil_dur = d.sistem_durumu === SistemDurumu.ACIL_DUR || d.neden !== 0;
-  const nedenler = bitAdlari(d.neden);
+  const nedenler = bitAdlari(AcilDurNedeni, d.neden);
 
   return (
     <header className={acil_dur ? 'estop estop-aktif' : 'estop'}>

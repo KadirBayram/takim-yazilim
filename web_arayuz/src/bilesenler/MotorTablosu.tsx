@@ -1,15 +1,21 @@
 // Dört motorun VESC telemetrisi tablo halinde.
 import type { EkranDurumu, MotorOzeti } from '../veri/ekranDurumu';
+import { Motor } from '../veri/protokol';
 import { Kart, Rozet } from './Kart';
 
-// yaml: enumlar.motor sırası
-const MOTOR_ADLARI = ['Sol ön', 'Sol arka', 'Sağ ön', 'Sağ arka'];
+// Ekranda görünen adlar (yaml: enumlar.motor)
+const MOTOR_ADLARI: Record<Motor, string> = {
+  [Motor.SOL_ON]: 'Sol ön',
+  [Motor.SOL_ARKA]: 'Sol arka',
+  [Motor.SAG_ON]: 'Sağ ön',
+  [Motor.SAG_ARKA]: 'Sağ arka',
+};
 
 function MotorSatiri(props: { m: MotorOzeti }) {
   const m = props.m;
   return (
     <tr>
-      <td>{MOTOR_ADLARI[m.motor] ?? m.motor}</td>
+      <td>{MOTOR_ADLARI[m.motor]}</td>
       <td>{m.baglanti ? <Rozet renk="iyi">VAR</Rozet> : <Rozet renk="kotu">YOK</Rozet>}</td>
       <td className="sayi">{m.rpm}</td>
       <td className="sayi">{(m.akim_motor / 100).toFixed(1)} A</td>

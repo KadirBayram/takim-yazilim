@@ -1,6 +1,6 @@
 // Batarya: 16S LiFePO4, güvenlik ESP'sinin ölçtüğü VBAT.
 import type { EkranDurumu } from '../veri/ekranDurumu';
-import { VBAT_KESME_MV, VBAT_UYARI_MV } from '../veri/geciciTipler';
+import { VBAT_KESME_MV, VBAT_UYARI_MV } from '../veri/protokol';
 import { Kart, Rozet, Satir } from './Kart';
 
 const VBAT_DOLU_MV = 58400; // 16S LiFePO4 tam dolu (CLAUDE.md bölüm 2)
