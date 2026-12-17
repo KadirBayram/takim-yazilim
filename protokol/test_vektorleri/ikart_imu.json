@@ -1,0 +1,15 @@
+{
+  "ad": "IKART_IMU",
+  "tip": 67,
+  "sira": 17152,
+  "alanlar": {
+    "ivme_x": 26342,
+    "ivme_y": 4655,
+    "ivme_z": -17032,
+    "gyro_x": 26817,
+    "gyro_y": 5130,
+    "gyro_z": -16557
+  },
+  "cerceve_hex": "430043e6662f1278bdc1680a1453bf8249",
+  "cobs_hex": "02431043e6662f1278bdc1680a1453bf824900"
+}

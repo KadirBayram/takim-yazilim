@@ -1,0 +1,18 @@
+{
+  "ad": "T3_DURUM",
+  "tip": 80,
+  "sira": 20480,
+  "alanlar": {
+    "durum": 2,
+    "cpu_sicaklik": -22686,
+    "disk_doluluk": 171,
+    "kayit_aktif": 244,
+    "kosu_suresi_s": 10557,
+    "otonom_asama": 134,
+    "ikart_baglanti": 207,
+    "yki_kayip_yuzde": 24,
+    "reddedilen_paket": 54881
+  },
+  "cerceve_hex": "5000500262a7abf43d2986cf1861d6148e",
+  "cobs_hex": "025010500262a7abf43d2986cf1861d6148e00"
+}

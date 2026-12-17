@@ -1,0 +1,13 @@
+{
+  "ad": "HEARTBEAT",
+  "tip": 1,
+  "sira": 256,
+  "alanlar": {
+    "protokol_surum": 2,
+    "kaynak": 3,
+    "durum": 3,
+    "calisma_suresi_ms": 364684419
+  },
+  "cerceve_hex": "0100010200030383a4bc15bd76",
+  "cobs_hex": "020103010209030383a4bc15bd7600"
+}

@@ -1,0 +1,12 @@
+{
+  "ad": "SURUS_KOMUT",
+  "tip": 32,
+  "sira": 8192,
+  "alanlar": {
+    "dogrusal_hiz": 4169,
+    "acisal_hiz": -17518,
+    "hiz_siniri": 219
+  },
+  "cerceve_hex": "200020491092bbdb5573",
+  "cobs_hex": "02200920491092bbdb557300"
+}

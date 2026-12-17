@@ -1,0 +1,14 @@
+{
+  "ad": "OLAY",
+  "tip": 2,
+  "sira": 512,
+  "alanlar": {
+    "kaynak": 3,
+    "seviye": 0,
+    "kod": 21369,
+    "deger": -875954494,
+    "zaman_ms": 1621142027
+  },
+  "cerceve_hex": "02000203007953c2fec9cb0baaa06047f2",
+  "cobs_hex": "02020302030d7953c2fec9cb0baaa06047f200"
+}

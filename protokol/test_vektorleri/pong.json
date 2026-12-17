@@ -1,0 +1,13 @@
+{
+  "ad": "PONG",
+  "tip": 4,
+  "sira": 1024,
+  "alanlar": {
+    "protokol_surum": 2,
+    "yki_zaman_ms": 2385992878,
+    "cevaplayan": 1,
+    "yol": 1
+  },
+  "cerceve_hex": "0400040200ae5c378e01011c17",
+  "cobs_hex": "020403040209ae5c378e01011c1700"
+}
