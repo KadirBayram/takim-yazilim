@@ -56,7 +56,7 @@ ika-yazilim/
 │   ├── mesajlar.yaml            # TEK KAYNAK. Elle düzenlenen tek protokol dosyası
 │   ├── uretici/uret.py          # yaml → C, TypeScript, Python
 │   ├── test_vektorleri/         # üreticinin yazdığı örnek paketler (3 dil de bunlarla test edilir)
-│   └── uretilen/                # ÜRETİLİR, elle düzenlenmez (c/, ts/, python/)
+│   └── uretilen/                # ÜRETİLİR, elle düzenlenmez (ts/, python/). C çıktısı: firmware/ortak/include/ika_mesajlar.h
 ├── firmware/
 │   ├── ortak/                   # COBS, CRC16, çerçeve kodu (C, platformdan bağımsız) + üretilen C başlığı
 │   ├── kontrol-esp/             # PlatformIO, Arduino çatısı
@@ -97,6 +97,7 @@ Bütün mesajlar `protokol/mesajlar.yaml`'da tanımlıdır. **Elle mesaj yapıs�
 - CRC: **CRC-16/CCITT-FALSE** (poly 0x1021, başlangıç 0xFFFF, yansıtma yok). "123456789" → 0x29B1. CRC, tip+sıra+veri üzerinden hesaplanır.
 - UART ve USB hatlarında çerçeve **COBS** ile kodlanır ve sonuna `0x00` eklenir. UDP'de COBS yoktur (datagram zaten sınırlıdır), CRC yine vardır.
 - Uzunluk alanı yok: veri uzunluğu tipten bilinir. Uzunluğu tutmayan paket reddedilir.
+- Tanımsız enum değeri veya tanımsız bit 1 gelirse de paket reddedilir; reddedilenler sayılıp telemetride gösterilir. Protokol sürümü uyuşmazsa araç sürülmez. Ayrıntı: `mesajlar.yaml` başlığı.
 - Sıra numarası her gönderen için ayrı sayılır. Alıcı kayıp ve çift paketi sayar (Wi-Fi ile LTE aynı anda açıkken çift paket normaldir, atılır).
 
 ### 5.2 Hatlar
