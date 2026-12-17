@@ -11,7 +11,7 @@ Gereken: Python 3.10+, PyYAML (pip install pyyaml).
     firmware/ortak/include/ika_mesajlar.h
     protokol/uretilen/ts/mesajlar.ts
     protokol/uretilen/python/ika_protokol/__init__.py ve mesajlar.py
-    protokol/test_vektorleri/*.json
+    protokol/test_vektorleri/*.json ve ika_vektorler.h (C testi için)
 
 Dosya düzeni:
     1. yaml'ı oku ve denetle       -> Protokol nesnesi
@@ -39,6 +39,7 @@ C_CIKTI = KOK / "firmware" / "ortak" / "include" / "ika_mesajlar.h"
 TS_CIKTI = KOK / "protokol" / "uretilen" / "ts" / "mesajlar.ts"
 PY_KLASOR = KOK / "protokol" / "uretilen" / "python" / "ika_protokol"
 VEKTOR_KLASOR = KOK / "protokol" / "test_vektorleri"
+C_VEKTOR_CIKTI = VEKTOR_KLASOR / "ika_vektorler.h"
 
 # ---------------------------------------------------------------------------
 # Temel tipler
@@ -366,14 +367,14 @@ static inline const char *ika_coz_sonuc_adi(ika_coz_sonuc_t s)
 }
 
 /* Bayt yazma/okuma yardımcıları (little-endian). Yazanlar ilerlemiş işaretçiyi döndürür. */
-static inline uint8_t *ika__yaz_u8(uint8_t *p, uint8_t v) { p[0] = v; return p + 1; }
-static inline uint8_t *ika__yaz_u16(uint8_t *p, uint16_t v)
+static inline uint8_t *ika_ic_yaz_u8(uint8_t *p, uint8_t v) { p[0] = v; return p + 1; }
+static inline uint8_t *ika_ic_yaz_u16(uint8_t *p, uint16_t v)
 {
     p[0] = (uint8_t)(v & 0xFF);
     p[1] = (uint8_t)(v >> 8);
     return p + 2;
 }
-static inline uint8_t *ika__yaz_u32(uint8_t *p, uint32_t v)
+static inline uint8_t *ika_ic_yaz_u32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v & 0xFF);
     p[1] = (uint8_t)((v >> 8) & 0xFF);
@@ -381,35 +382,35 @@ static inline uint8_t *ika__yaz_u32(uint8_t *p, uint32_t v)
     p[3] = (uint8_t)(v >> 24);
     return p + 4;
 }
-static inline uint8_t ika__oku_u8(const uint8_t *p) { return p[0]; }
-static inline uint16_t ika__oku_u16(const uint8_t *p)
+static inline uint8_t ika_ic_oku_u8(const uint8_t *p) { return p[0]; }
+static inline uint16_t ika_ic_oku_u16(const uint8_t *p)
 {
     return (uint16_t)(p[0] | ((uint16_t)p[1] << 8));
 }
-static inline uint32_t ika__oku_u32(const uint8_t *p)
+static inline uint32_t ika_ic_oku_u32(const uint8_t *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 /* Başlığı (tip + sira) yazar, veri kısmının başını döndürür. */
-static inline uint8_t *ika__baslik_yaz(uint8_t *tampon, uint8_t tip, uint16_t sira)
+static inline uint8_t *ika_ic_baslik_yaz(uint8_t *tampon, uint8_t tip, uint16_t sira)
 {
     tampon[0] = tip;
-    return ika__yaz_u16(tampon + 1, sira);
+    return ika_ic_yaz_u16(tampon + 1, sira);
 }
 
 /* Verinin arkasına CRC ekler, toplam çerçeve boyunu döndürür. */
-static inline size_t ika__crc_ekle(uint8_t *tampon, size_t veri_boyu)
+static inline size_t ika_ic_crc_ekle(uint8_t *tampon, size_t veri_boyu)
 {
     uint16_t crc = ika_crc16(tampon, 3 + veri_boyu);
-    ika__yaz_u16(tampon + 3 + veri_boyu, crc);
+    ika_ic_yaz_u16(tampon + 3 + veri_boyu, crc);
     return veri_boyu + IKA_CERCEVE_EK;
 }
 
 /* Paketin CRC'sini kontrol eder (paketin tipini bilmeden). */
-static inline bool ika__crc_dogru(const uint8_t *paket, size_t boy)
+static inline bool ika_ic_crc_dogru(const uint8_t *paket, size_t boy)
 {
-    return ika_crc16(paket, boy - 2) == ika__oku_u16(paket + boy - 2);
+    return ika_crc16(paket, boy - 2) == ika_ic_oku_u16(paket + boy - 2);
 }
 """
 
@@ -519,13 +520,13 @@ def c_uret(p: Protokol) -> str:
                 yaz(f"    if (!ika_{al.kaynak}_gecerli(m->{al.ad})) return 0;")
             if al.tur == "bit":
                 yaz(f"    if (m->{al.ad} & ~IKA_{buyuk(al.kaynak)}_MASKE) return 0;")
-        yaz(f"    uint8_t *p = ika__baslik_yaz(tampon, IKA_{A}_TIP, sira);")
+        yaz(f"    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_{A}_TIP, sira);")
         for al in m.alanlar:
             bit = TIP_BOYU[al.tip] * 8
-            yaz(f"    p = ika__yaz_u{bit}(p, (uint{bit}_t)m->{al.ad});")
+            yaz(f"    p = ika_ic_yaz_u{bit}(p, (uint{bit}_t)m->{al.ad});")
         if not m.alanlar:
             yaz("    (void)p;")
-        yaz(f"    return ika__crc_ekle(tampon, IKA_{A}_VERI_BOYU);")
+        yaz(f"    return ika_ic_crc_ekle(tampon, IKA_{A}_VERI_BOYU);")
         yaz("}")
 
         # coz
@@ -533,14 +534,14 @@ def c_uret(p: Protokol) -> str:
         yaz(f"static inline ika_coz_sonuc_t ika_{a}_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_{a}_t *m)")
         yaz("{")
         yaz("    if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;")
-        yaz("    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;")
+        yaz("    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;")
         yaz(f"    if (paket[0] != IKA_{A}_TIP) return IKA_COZ_TIP;")
         yaz(f"    if (boy != IKA_{A}_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;")
-        yaz("    *sira = ika__oku_u16(paket + 1);")
+        yaz("    *sira = ika_ic_oku_u16(paket + 1);")
         yaz("    const uint8_t *p = paket + 3;")
         for al in m.alanlar:
             bit = TIP_BOYU[al.tip] * 8
-            yaz(f"    m->{al.ad} = ({C_TIPI[al.tip]})ika__oku_u{bit}(p);")
+            yaz(f"    m->{al.ad} = ({C_TIPI[al.tip]})ika_ic_oku_u{bit}(p);")
             yaz(f"    p += {TIP_BOYU[al.tip]};")
         if not m.alanlar:
             yaz("    (void)p;")
@@ -585,12 +586,12 @@ def c_uret(p: Protokol) -> str:
     yaz("static inline ika_coz_sonuc_t ika_cerceve_denetle(const uint8_t *paket, size_t boy, uint8_t *tip, uint16_t *sira)")
     yaz("{")
     yaz("    if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;")
-    yaz("    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;")
+    yaz("    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;")
     yaz("    int veri_boyu = ika_veri_boyu(paket[0]);")
     yaz("    if (veri_boyu < 0) return IKA_COZ_TIP;")
     yaz("    if (boy != (size_t)veri_boyu + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;")
     yaz("    *tip = paket[0];")
-    yaz("    *sira = ika__oku_u16(paket + 1);")
+    yaz("    *sira = ika_ic_oku_u16(paket + 1);")
     yaz("    return IKA_COZ_TAMAM;")
     yaz("}")
     yaz("")
@@ -1185,6 +1186,98 @@ def vektor_uret(p: Protokol) -> dict[str, dict]:
     return dosyalar
 
 
+def c_sayi(deger: int, tip: str) -> str:
+    """C kaynağında tam sayı yazar (int32 en küçük değeri ve u32 için güvenli biçim)."""
+    if tip == "i32" and deger == -0x80000000:
+        return "(-2147483647 - 1)"
+    if tip == "u32":
+        return f"{deger}u"
+    return str(deger)
+
+
+def c_bayt_dizisi(veri: bytes) -> str:
+    return ", ".join(f"0x{b:02X}" for b in veri) if veri else "0x00"
+
+
+def c_vektor_uret(p: Protokol, vektorler: dict[str, dict]) -> str:
+    """C testi için vektörler: her mesaj için paketle/coz deneyen bir fonksiyon + COBS örnekleri."""
+    s: list[str] = []
+    yaz = s.append
+    yaz(f"/* {URETILDI_UYARISI}")
+    yaz(" * C test vektörleri. Kaynak: protokol/test_vektorleri/*.json (uret.py ile aynı anda üretilir).")
+    yaz(" * Yalnızca firmware/ortak/test/test_protokol.c içinden kullanılır. */")
+    yaz("#ifndef IKA_VEKTORLER_H")
+    yaz("#define IKA_VEKTORLER_H")
+    yaz("")
+    yaz("#include <string.h>")
+    yaz('#include "ika_mesajlar.h"')
+    yaz("")
+    yaz("/* Her fonksiyon 0 döndürürse geçti; değilse hangi adımda takıldığını döndürür:")
+    yaz(" * 1 paketle boyu/baytları, 2 coz sonucu, 3 sira, 4+ alan sırası. */")
+    for m in p.mesajlar:
+        v = vektorler[f"{kucuk(m.ad)}.json"]
+        a = kucuk(m.ad)
+        cerceve = bytes.fromhex(v["cerceve_hex"])
+        yaz("")
+        yaz(f"static int ika_vektor_{a}(void)")
+        yaz("{")
+        yaz(f"    static const uint8_t beklenen[] = {{{c_bayt_dizisi(cerceve)}}};")
+        yaz(f"    ika_{a}_t m;")
+        yaz("    memset(&m, 0, sizeof m);")
+        for al in m.alanlar:
+            yaz(f"    m.{al.ad} = ({C_TIPI[al.tip]}){c_sayi(v['alanlar'][al.ad], al.tip)};")
+        yaz("    uint8_t tampon[IKA_MAKS_CERCEVE_BOYU];")
+        yaz(f"    size_t boy = ika_{a}_paketle(&m, {v['sira']}u, tampon, sizeof tampon);")
+        yaz("    if (boy != sizeof beklenen || memcmp(tampon, beklenen, boy) != 0) return 1;")
+        yaz(f"    ika_{a}_t c;")
+        yaz("    uint16_t sira = 0;")
+        yaz(f"    if (ika_{a}_coz(beklenen, sizeof beklenen, &sira, &c) != IKA_COZ_TAMAM) return 2;")
+        yaz(f"    if (sira != {v['sira']}u) return 3;")
+        for i, al in enumerate(m.alanlar):
+            yaz(f"    if (c.{al.ad} != m.{al.ad}) return {4 + i};")
+        yaz("    return 0;")
+        yaz("}")
+
+    yaz("")
+    yaz("typedef struct {")
+    yaz("    const char *ad;")
+    yaz("    int (*dene)(void);")
+    yaz("} ika_vektor_testi_t;")
+    yaz("")
+    yaz("static const ika_vektor_testi_t IKA_VEKTOR_TESTLERI[] = {")
+    for m in p.mesajlar:
+        yaz(f'    {{"{m.ad}", ika_vektor_{kucuk(m.ad)}}},')
+    yaz("};")
+    yaz(f"#define IKA_VEKTOR_TESTI_SAYISI {len(p.mesajlar)}")
+
+    ortak = vektorler["_ortak.json"]
+    yaz("")
+    yaz("/* COBS örnekleri (_ortak.json). kodlu: ayırıcı 0x00 hariç. */")
+    for i, o in enumerate(ortak["cobs"]):
+        veri = bytes.fromhex(o["veri_hex"])
+        kodlu = bytes.fromhex(o["cobs_hex"])
+        yaz(f"static const uint8_t ika_cobs_veri_{i}[] = {{{c_bayt_dizisi(veri)}}};")
+        yaz(f"static const uint8_t ika_cobs_kodlu_{i}[] = {{{c_bayt_dizisi(kodlu)}}};")
+    yaz("")
+    yaz("typedef struct {")
+    yaz("    const uint8_t *veri;")
+    yaz("    size_t veri_boyu;")
+    yaz("    const uint8_t *kodlu;")
+    yaz("    size_t kodlu_boyu;")
+    yaz("} ika_cobs_ornegi_t;")
+    yaz("")
+    yaz("static const ika_cobs_ornegi_t IKA_COBS_ORNEKLERI[] = {")
+    for i, o in enumerate(ortak["cobs"]):
+        veri_boyu = len(o["veri_hex"]) // 2
+        kodlu_boyu = len(o["cobs_hex"]) // 2
+        yaz(f"    {{ika_cobs_veri_{i}, {veri_boyu}, ika_cobs_kodlu_{i}, {kodlu_boyu}}},")
+    yaz("};")
+    yaz(f"#define IKA_COBS_ORNEGI_SAYISI {len(ortak['cobs'])}")
+    yaz("")
+    yaz("#endif /* IKA_VEKTORLER_H */")
+    return "\n".join(s) + "\n"
+
+
 # ---------------------------------------------------------------------------
 # Ana akış
 # ---------------------------------------------------------------------------
@@ -1217,6 +1310,7 @@ def main() -> None:
             json.dump(icerik, f, ensure_ascii=False, indent=2)
             f.write("\n")
     print(f"  yazıldı: {len(vektorler)} test vektörü dosyası -> protokol/test_vektorleri/")
+    dosya_yaz(C_VEKTOR_CIKTI, c_vektor_uret(p, vektorler))
     print("Tamam.")
 
 

@@ -367,14 +367,14 @@ static inline const char *ika_coz_sonuc_adi(ika_coz_sonuc_t s)
 }
 
 /* Bayt yazma/okuma yardımcıları (little-endian). Yazanlar ilerlemiş işaretçiyi döndürür. */
-static inline uint8_t *ika__yaz_u8(uint8_t *p, uint8_t v) { p[0] = v; return p + 1; }
-static inline uint8_t *ika__yaz_u16(uint8_t *p, uint16_t v)
+static inline uint8_t *ika_ic_yaz_u8(uint8_t *p, uint8_t v) { p[0] = v; return p + 1; }
+static inline uint8_t *ika_ic_yaz_u16(uint8_t *p, uint16_t v)
 {
     p[0] = (uint8_t)(v & 0xFF);
     p[1] = (uint8_t)(v >> 8);
     return p + 2;
 }
-static inline uint8_t *ika__yaz_u32(uint8_t *p, uint32_t v)
+static inline uint8_t *ika_ic_yaz_u32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v & 0xFF);
     p[1] = (uint8_t)((v >> 8) & 0xFF);
@@ -382,35 +382,35 @@ static inline uint8_t *ika__yaz_u32(uint8_t *p, uint32_t v)
     p[3] = (uint8_t)(v >> 24);
     return p + 4;
 }
-static inline uint8_t ika__oku_u8(const uint8_t *p) { return p[0]; }
-static inline uint16_t ika__oku_u16(const uint8_t *p)
+static inline uint8_t ika_ic_oku_u8(const uint8_t *p) { return p[0]; }
+static inline uint16_t ika_ic_oku_u16(const uint8_t *p)
 {
     return (uint16_t)(p[0] | ((uint16_t)p[1] << 8));
 }
-static inline uint32_t ika__oku_u32(const uint8_t *p)
+static inline uint32_t ika_ic_oku_u32(const uint8_t *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 /* Başlığı (tip + sira) yazar, veri kısmının başını döndürür. */
-static inline uint8_t *ika__baslik_yaz(uint8_t *tampon, uint8_t tip, uint16_t sira)
+static inline uint8_t *ika_ic_baslik_yaz(uint8_t *tampon, uint8_t tip, uint16_t sira)
 {
     tampon[0] = tip;
-    return ika__yaz_u16(tampon + 1, sira);
+    return ika_ic_yaz_u16(tampon + 1, sira);
 }
 
 /* Verinin arkasına CRC ekler, toplam çerçeve boyunu döndürür. */
-static inline size_t ika__crc_ekle(uint8_t *tampon, size_t veri_boyu)
+static inline size_t ika_ic_crc_ekle(uint8_t *tampon, size_t veri_boyu)
 {
     uint16_t crc = ika_crc16(tampon, 3 + veri_boyu);
-    ika__yaz_u16(tampon + 3 + veri_boyu, crc);
+    ika_ic_yaz_u16(tampon + 3 + veri_boyu, crc);
     return veri_boyu + IKA_CERCEVE_EK;
 }
 
 /* Paketin CRC'sini kontrol eder (paketin tipini bilmeden). */
-static inline bool ika__crc_dogru(const uint8_t *paket, size_t boy)
+static inline bool ika_ic_crc_dogru(const uint8_t *paket, size_t boy)
 {
-    return ika_crc16(paket, boy - 2) == ika__oku_u16(paket + boy - 2);
+    return ika_crc16(paket, boy - 2) == ika_ic_oku_u16(paket + boy - 2);
 }
 
 /* ---------------------------------------------------------------------------
@@ -436,29 +436,29 @@ static inline size_t ika_heartbeat_paketle(const ika_heartbeat_t *m, uint16_t si
     if (tampon_boyu < IKA_HEARTBEAT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_dugum_gecerli(m->kaynak)) return 0;
     if (!ika_sistem_durumu_gecerli(m->durum)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_HEARTBEAT_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->protokol_surum);
-    p = ika__yaz_u8(p, (uint8_t)m->kaynak);
-    p = ika__yaz_u8(p, (uint8_t)m->durum);
-    p = ika__yaz_u32(p, (uint32_t)m->calisma_suresi_ms);
-    return ika__crc_ekle(tampon, IKA_HEARTBEAT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_HEARTBEAT_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->protokol_surum);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->kaynak);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->durum);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->calisma_suresi_ms);
+    return ika_ic_crc_ekle(tampon, IKA_HEARTBEAT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_heartbeat_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_heartbeat_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_HEARTBEAT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_HEARTBEAT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->protokol_surum = (uint16_t)ika__oku_u16(p);
+    m->protokol_surum = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->kaynak = (uint8_t)ika__oku_u8(p);
+    m->kaynak = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->durum = (uint8_t)ika__oku_u8(p);
+    m->durum = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->calisma_suresi_ms = (uint32_t)ika__oku_u32(p);
+    m->calisma_suresi_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
     if (!ika_dugum_gecerli(m->kaynak)) return IKA_COZ_ENUM;
     if (!ika_sistem_durumu_gecerli(m->durum)) return IKA_COZ_ENUM;
@@ -482,32 +482,32 @@ static inline size_t ika_olay_paketle(const ika_olay_t *m, uint16_t sira, uint8_
     if (tampon_boyu < IKA_OLAY_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_dugum_gecerli(m->kaynak)) return 0;
     if (!ika_olay_seviye_gecerli(m->seviye)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_OLAY_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->kaynak);
-    p = ika__yaz_u8(p, (uint8_t)m->seviye);
-    p = ika__yaz_u16(p, (uint16_t)m->kod);
-    p = ika__yaz_u32(p, (uint32_t)m->deger);
-    p = ika__yaz_u32(p, (uint32_t)m->zaman_ms);
-    return ika__crc_ekle(tampon, IKA_OLAY_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_OLAY_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->kaynak);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->seviye);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->kod);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->deger);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->zaman_ms);
+    return ika_ic_crc_ekle(tampon, IKA_OLAY_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_olay_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_olay_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_OLAY_TIP) return IKA_COZ_TIP;
     if (boy != IKA_OLAY_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->kaynak = (uint8_t)ika__oku_u8(p);
+    m->kaynak = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->seviye = (uint8_t)ika__oku_u8(p);
+    m->seviye = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->kod = (uint16_t)ika__oku_u16(p);
+    m->kod = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->deger = (int32_t)ika__oku_u32(p);
+    m->deger = (int32_t)ika_ic_oku_u32(p);
     p += 4;
-    m->zaman_ms = (uint32_t)ika__oku_u32(p);
+    m->zaman_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
     if (!ika_dugum_gecerli(m->kaynak)) return IKA_COZ_ENUM;
     if (!ika_olay_seviye_gecerli(m->seviye)) return IKA_COZ_ENUM;
@@ -528,26 +528,26 @@ static inline size_t ika_ping_paketle(const ika_ping_t *m, uint16_t sira, uint8_
 {
     if (tampon_boyu < IKA_PING_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_PING_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->protokol_surum);
-    p = ika__yaz_u32(p, (uint32_t)m->yki_zaman_ms);
-    p = ika__yaz_u8(p, (uint8_t)m->yol);
-    return ika__crc_ekle(tampon, IKA_PING_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_PING_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->protokol_surum);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->yki_zaman_ms);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yol);
+    return ika_ic_crc_ekle(tampon, IKA_PING_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_ping_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_ping_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_PING_TIP) return IKA_COZ_TIP;
     if (boy != IKA_PING_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->protokol_surum = (uint16_t)ika__oku_u16(p);
+    m->protokol_surum = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yki_zaman_ms = (uint32_t)ika__oku_u32(p);
+    m->yki_zaman_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
-    m->yol = (uint8_t)ika__oku_u8(p);
+    m->yol = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -569,29 +569,29 @@ static inline size_t ika_pong_paketle(const ika_pong_t *m, uint16_t sira, uint8_
     if (tampon_boyu < IKA_PONG_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_dugum_gecerli(m->cevaplayan)) return 0;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_PONG_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->protokol_surum);
-    p = ika__yaz_u32(p, (uint32_t)m->yki_zaman_ms);
-    p = ika__yaz_u8(p, (uint8_t)m->cevaplayan);
-    p = ika__yaz_u8(p, (uint8_t)m->yol);
-    return ika__crc_ekle(tampon, IKA_PONG_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_PONG_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->protokol_surum);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->yki_zaman_ms);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->cevaplayan);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yol);
+    return ika_ic_crc_ekle(tampon, IKA_PONG_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_pong_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_pong_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_PONG_TIP) return IKA_COZ_TIP;
     if (boy != IKA_PONG_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->protokol_surum = (uint16_t)ika__oku_u16(p);
+    m->protokol_surum = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yki_zaman_ms = (uint32_t)ika__oku_u32(p);
+    m->yki_zaman_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
-    m->cevaplayan = (uint8_t)ika__oku_u8(p);
+    m->cevaplayan = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->yol = (uint8_t)ika__oku_u8(p);
+    m->yol = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     if (!ika_dugum_gecerli(m->cevaplayan)) return IKA_COZ_ENUM;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return IKA_COZ_ENUM;
@@ -617,38 +617,38 @@ static inline size_t ika_yki_surus_paketle(const ika_yki_surus_t *m, uint16_t si
     if (tampon_boyu < IKA_YKI_SURUS_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return 0;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_YKI_SURUS_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->dogrusal_hiz);
-    p = ika__yaz_u16(p, (uint16_t)m->acisal_hiz);
-    p = ika__yaz_u8(p, (uint8_t)m->hiz_siniri);
-    p = ika__yaz_u8(p, (uint8_t)m->acil_dur);
-    p = ika__yaz_u16(p, (uint16_t)m->neden);
-    p = ika__yaz_u8(p, (uint8_t)m->yol);
-    p = ika__yaz_u32(p, (uint32_t)m->yki_zaman_ms);
-    return ika__crc_ekle(tampon, IKA_YKI_SURUS_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_YKI_SURUS_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->dogrusal_hiz);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->acisal_hiz);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->hiz_siniri);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->acil_dur);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->neden);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yol);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->yki_zaman_ms);
+    return ika_ic_crc_ekle(tampon, IKA_YKI_SURUS_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_yki_surus_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_yki_surus_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_YKI_SURUS_TIP) return IKA_COZ_TIP;
     if (boy != IKA_YKI_SURUS_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->dogrusal_hiz = (int16_t)ika__oku_u16(p);
+    m->dogrusal_hiz = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->acisal_hiz = (int16_t)ika__oku_u16(p);
+    m->acisal_hiz = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->hiz_siniri = (uint8_t)ika__oku_u8(p);
+    m->hiz_siniri = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->acil_dur = (uint8_t)ika__oku_u8(p);
+    m->acil_dur = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->neden = (uint16_t)ika__oku_u16(p);
+    m->neden = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yol = (uint8_t)ika__oku_u8(p);
+    m->yol = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->yki_zaman_ms = (uint32_t)ika__oku_u32(p);
+    m->yki_zaman_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return IKA_COZ_BIT;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return IKA_COZ_ENUM;
@@ -671,29 +671,29 @@ static inline size_t ika_yki_guvenlik_paketle(const ika_yki_guvenlik_t *m, uint1
     if (tampon_boyu < IKA_YKI_GUVENLIK_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return 0;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_YKI_GUVENLIK_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->acil_dur);
-    p = ika__yaz_u16(p, (uint16_t)m->neden);
-    p = ika__yaz_u8(p, (uint8_t)m->yol);
-    p = ika__yaz_u32(p, (uint32_t)m->yki_zaman_ms);
-    return ika__crc_ekle(tampon, IKA_YKI_GUVENLIK_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_YKI_GUVENLIK_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->acil_dur);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->neden);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yol);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->yki_zaman_ms);
+    return ika_ic_crc_ekle(tampon, IKA_YKI_GUVENLIK_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_yki_guvenlik_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_yki_guvenlik_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_YKI_GUVENLIK_TIP) return IKA_COZ_TIP;
     if (boy != IKA_YKI_GUVENLIK_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->acil_dur = (uint8_t)ika__oku_u8(p);
+    m->acil_dur = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->neden = (uint16_t)ika__oku_u16(p);
+    m->neden = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yol = (uint8_t)ika__oku_u8(p);
+    m->yol = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->yki_zaman_ms = (uint32_t)ika__oku_u32(p);
+    m->yki_zaman_ms = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return IKA_COZ_BIT;
     if (!ika_baglanti_yolu_gecerli(m->yol)) return IKA_COZ_ENUM;
@@ -711,20 +711,20 @@ typedef struct {
 static inline size_t ika_acil_dur_sifirla_paketle(const ika_acil_dur_sifirla_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_ACIL_DUR_SIFIRLA_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_ACIL_DUR_SIFIRLA_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->kod);
-    return ika__crc_ekle(tampon, IKA_ACIL_DUR_SIFIRLA_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_ACIL_DUR_SIFIRLA_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->kod);
+    return ika_ic_crc_ekle(tampon, IKA_ACIL_DUR_SIFIRLA_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_acil_dur_sifirla_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_acil_dur_sifirla_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_ACIL_DUR_SIFIRLA_TIP) return IKA_COZ_TIP;
     if (boy != IKA_ACIL_DUR_SIFIRLA_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->kod = (uint16_t)ika__oku_u16(p);
+    m->kod = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     return IKA_COZ_TAMAM;
 }
@@ -741,20 +741,20 @@ static inline size_t ika_mod_komut_paketle(const ika_mod_komut_t *m, uint16_t si
 {
     if (tampon_boyu < IKA_MOD_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_mod_istek_gecerli(m->istek)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_MOD_KOMUT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->istek);
-    return ika__crc_ekle(tampon, IKA_MOD_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_MOD_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->istek);
+    return ika_ic_crc_ekle(tampon, IKA_MOD_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_mod_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_mod_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_MOD_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_MOD_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->istek = (uint8_t)ika__oku_u8(p);
+    m->istek = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     if (!ika_mod_istek_gecerli(m->istek)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -772,20 +772,20 @@ static inline size_t ika_yuk_komut_paketle(const ika_yuk_komut_t *m, uint16_t si
 {
     if (tampon_boyu < IKA_YUK_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (m->yukler & ~IKA_YUK_BAYRAKLARI_MASKE) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_YUK_KOMUT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->yukler);
-    return ika__crc_ekle(tampon, IKA_YUK_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_YUK_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yukler);
+    return ika_ic_crc_ekle(tampon, IKA_YUK_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_yuk_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_yuk_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_YUK_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_YUK_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->yukler = (uint8_t)ika__oku_u8(p);
+    m->yukler = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     if (m->yukler & ~IKA_YUK_BAYRAKLARI_MASKE) return IKA_COZ_BIT;
     return IKA_COZ_TAMAM;
@@ -807,29 +807,29 @@ static inline size_t ika_taret_komut_paketle(const ika_taret_komut_t *m, uint16_
     if (tampon_boyu < IKA_TARET_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_taret_cikis_gecerli(m->cikis)) return 0;
     if (!ika_taret_kontrol_gecerli(m->kontrol)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_TARET_KOMUT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->cikis);
-    p = ika__yaz_u8(p, (uint8_t)m->kontrol);
-    p = ika__yaz_u16(p, (uint16_t)m->yatay);
-    p = ika__yaz_u16(p, (uint16_t)m->dikey);
-    return ika__crc_ekle(tampon, IKA_TARET_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_TARET_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->cikis);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->kontrol);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->yatay);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->dikey);
+    return ika_ic_crc_ekle(tampon, IKA_TARET_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_taret_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_taret_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_TARET_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_TARET_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->cikis = (uint8_t)ika__oku_u8(p);
+    m->cikis = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->kontrol = (uint8_t)ika__oku_u8(p);
+    m->kontrol = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->yatay = (int16_t)ika__oku_u16(p);
+    m->yatay = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->dikey = (int16_t)ika__oku_u16(p);
+    m->dikey = (int16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_taret_cikis_gecerli(m->cikis)) return IKA_COZ_ENUM;
     if (!ika_taret_kontrol_gecerli(m->kontrol)) return IKA_COZ_ENUM;
@@ -847,20 +847,20 @@ typedef struct {
 static inline size_t ika_taret_eve_git_paketle(const ika_taret_eve_git_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_TARET_EVE_GIT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_TARET_EVE_GIT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->eksen_maskesi);
-    return ika__crc_ekle(tampon, IKA_TARET_EVE_GIT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_TARET_EVE_GIT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->eksen_maskesi);
+    return ika_ic_crc_ekle(tampon, IKA_TARET_EVE_GIT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_taret_eve_git_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_taret_eve_git_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_TARET_EVE_GIT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_TARET_EVE_GIT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->eksen_maskesi = (uint8_t)ika__oku_u8(p);
+    m->eksen_maskesi = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     return IKA_COZ_TAMAM;
 }
@@ -878,23 +878,23 @@ static inline size_t ika_lazer_komut_paketle(const ika_lazer_komut_t *m, uint16_
 {
     if (tampon_boyu < IKA_LAZER_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_lazer_adim_gecerli(m->adim)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_LAZER_KOMUT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->adim);
-    p = ika__yaz_u16(p, (uint16_t)m->sure_ms);
-    return ika__crc_ekle(tampon, IKA_LAZER_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_LAZER_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->adim);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sure_ms);
+    return ika_ic_crc_ekle(tampon, IKA_LAZER_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_lazer_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_lazer_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_LAZER_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_LAZER_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->adim = (uint8_t)ika__oku_u8(p);
+    m->adim = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->sure_ms = (uint16_t)ika__oku_u16(p);
+    m->sure_ms = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_lazer_adim_gecerli(m->adim)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -913,23 +913,23 @@ static inline size_t ika_kosu_komut_paketle(const ika_kosu_komut_t *m, uint16_t 
 {
     if (tampon_boyu < IKA_KOSU_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_kosu_islem_gecerli(m->islem)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_KOSU_KOMUT_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->islem);
-    p = ika__yaz_u16(p, (uint16_t)m->deger);
-    return ika__crc_ekle(tampon, IKA_KOSU_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_KOSU_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->islem);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->deger);
+    return ika_ic_crc_ekle(tampon, IKA_KOSU_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_kosu_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_kosu_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_KOSU_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_KOSU_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->islem = (uint8_t)ika__oku_u8(p);
+    m->islem = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->deger = (uint16_t)ika__oku_u16(p);
+    m->deger = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_kosu_islem_gecerli(m->islem)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -948,26 +948,26 @@ typedef struct {
 static inline size_t ika_surus_komut_paketle(const ika_surus_komut_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_SURUS_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_SURUS_KOMUT_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->dogrusal_hiz);
-    p = ika__yaz_u16(p, (uint16_t)m->acisal_hiz);
-    p = ika__yaz_u8(p, (uint8_t)m->hiz_siniri);
-    return ika__crc_ekle(tampon, IKA_SURUS_KOMUT_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_SURUS_KOMUT_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->dogrusal_hiz);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->acisal_hiz);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->hiz_siniri);
+    return ika_ic_crc_ekle(tampon, IKA_SURUS_KOMUT_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_surus_komut_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_surus_komut_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_SURUS_KOMUT_TIP) return IKA_COZ_TIP;
     if (boy != IKA_SURUS_KOMUT_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->dogrusal_hiz = (int16_t)ika__oku_u16(p);
+    m->dogrusal_hiz = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->acisal_hiz = (int16_t)ika__oku_u16(p);
+    m->acisal_hiz = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->hiz_siniri = (uint8_t)ika__oku_u8(p);
+    m->hiz_siniri = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     return IKA_COZ_TAMAM;
 }
@@ -990,38 +990,38 @@ static inline size_t ika_kontrol_durum_paketle(const ika_kontrol_durum_t *m, uin
 {
     if (tampon_boyu < IKA_KONTROL_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_sistem_durumu_gecerli(m->durum)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_KONTROL_DURUM_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->protokol_surum);
-    p = ika__yaz_u8(p, (uint8_t)m->durum);
-    p = ika__yaz_u8(p, (uint8_t)m->t3_baglanti);
-    p = ika__yaz_u8(p, (uint8_t)m->arac_hareketli);
-    p = ika__yaz_u8(p, (uint8_t)m->fren_istek);
-    p = ika__yaz_u8(p, (uint8_t)m->lazer_acik);
-    p = ika__yaz_u16(p, (uint16_t)m->hata_kodu);
-    return ika__crc_ekle(tampon, IKA_KONTROL_DURUM_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_KONTROL_DURUM_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->protokol_surum);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->durum);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->t3_baglanti);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->arac_hareketli);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->fren_istek);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->lazer_acik);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->hata_kodu);
+    return ika_ic_crc_ekle(tampon, IKA_KONTROL_DURUM_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_kontrol_durum_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_kontrol_durum_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_KONTROL_DURUM_TIP) return IKA_COZ_TIP;
     if (boy != IKA_KONTROL_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->protokol_surum = (uint16_t)ika__oku_u16(p);
+    m->protokol_surum = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->durum = (uint8_t)ika__oku_u8(p);
+    m->durum = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->t3_baglanti = (uint8_t)ika__oku_u8(p);
+    m->t3_baglanti = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->arac_hareketli = (uint8_t)ika__oku_u8(p);
+    m->arac_hareketli = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->fren_istek = (uint8_t)ika__oku_u8(p);
+    m->fren_istek = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->lazer_acik = (uint8_t)ika__oku_u8(p);
+    m->lazer_acik = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->hata_kodu = (uint16_t)ika__oku_u16(p);
+    m->hata_kodu = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_sistem_durumu_gecerli(m->durum)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -1051,53 +1051,53 @@ static inline size_t ika_guvenlik_durum_paketle(const ika_guvenlik_durum_t *m, u
     if (tampon_boyu < IKA_GUVENLIK_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_guvenlik_durumu_gecerli(m->durum)) return 0;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_GUVENLIK_DURUM_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->durum);
-    p = ika__yaz_u16(p, (uint16_t)m->neden);
-    p = ika__yaz_u8(p, (uint8_t)m->onay);
-    p = ika__yaz_u8(p, (uint8_t)m->kontaktor_fb);
-    p = ika__yaz_u8(p, (uint8_t)m->fren_izin);
-    p = ika__yaz_u8(p, (uint8_t)m->on_sarj);
-    p = ika__yaz_u8(p, (uint8_t)m->estop_basili);
-    p = ika__yaz_u16(p, (uint16_t)m->vbat_mv);
-    p = ika__yaz_u16(p, (uint16_t)m->yki_son_ms);
-    p = ika__yaz_u8(p, (uint8_t)m->wifi_rssi);
-    p = ika__yaz_u8(p, (uint8_t)m->reset_nedeni);
-    p = ika__yaz_u16(p, (uint16_t)m->reddedilen_paket);
-    return ika__crc_ekle(tampon, IKA_GUVENLIK_DURUM_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_GUVENLIK_DURUM_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->durum);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->neden);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->onay);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->kontaktor_fb);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->fren_izin);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->on_sarj);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->estop_basili);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->vbat_mv);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->yki_son_ms);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->wifi_rssi);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->reset_nedeni);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->reddedilen_paket);
+    return ika_ic_crc_ekle(tampon, IKA_GUVENLIK_DURUM_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_guvenlik_durum_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_guvenlik_durum_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_GUVENLIK_DURUM_TIP) return IKA_COZ_TIP;
     if (boy != IKA_GUVENLIK_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->durum = (uint8_t)ika__oku_u8(p);
+    m->durum = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->neden = (uint16_t)ika__oku_u16(p);
+    m->neden = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->onay = (uint8_t)ika__oku_u8(p);
+    m->onay = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->kontaktor_fb = (uint8_t)ika__oku_u8(p);
+    m->kontaktor_fb = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->fren_izin = (uint8_t)ika__oku_u8(p);
+    m->fren_izin = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->on_sarj = (uint8_t)ika__oku_u8(p);
+    m->on_sarj = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->estop_basili = (uint8_t)ika__oku_u8(p);
+    m->estop_basili = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->vbat_mv = (uint16_t)ika__oku_u16(p);
+    m->vbat_mv = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yki_son_ms = (uint16_t)ika__oku_u16(p);
+    m->yki_son_ms = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->wifi_rssi = (int8_t)ika__oku_u8(p);
+    m->wifi_rssi = (int8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->reset_nedeni = (uint8_t)ika__oku_u8(p);
+    m->reset_nedeni = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->reddedilen_paket = (uint16_t)ika__oku_u16(p);
+    m->reddedilen_paket = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_guvenlik_durumu_gecerli(m->durum)) return IKA_COZ_ENUM;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return IKA_COZ_BIT;
@@ -1126,50 +1126,50 @@ static inline size_t ika_vesc_telemetri_paketle(const ika_vesc_telemetri_t *m, u
 {
     if (tampon_boyu < IKA_VESC_TELEMETRI_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_motor_gecerli(m->motor)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_VESC_TELEMETRI_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->motor);
-    p = ika__yaz_u8(p, (uint8_t)m->baglanti);
-    p = ika__yaz_u32(p, (uint32_t)m->rpm);
-    p = ika__yaz_u16(p, (uint16_t)m->akim_motor);
-    p = ika__yaz_u16(p, (uint16_t)m->akim_giris);
-    p = ika__yaz_u16(p, (uint16_t)m->gerilim_giris);
-    p = ika__yaz_u16(p, (uint16_t)m->sicaklik_fet);
-    p = ika__yaz_u16(p, (uint16_t)m->sicaklik_motor);
-    p = ika__yaz_u16(p, (uint16_t)m->duty);
-    p = ika__yaz_u32(p, (uint32_t)m->takometre);
-    p = ika__yaz_u8(p, (uint8_t)m->hata);
-    return ika__crc_ekle(tampon, IKA_VESC_TELEMETRI_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_VESC_TELEMETRI_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->motor);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->baglanti);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->rpm);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->akim_motor);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->akim_giris);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gerilim_giris);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sicaklik_fet);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sicaklik_motor);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->duty);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->takometre);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->hata);
+    return ika_ic_crc_ekle(tampon, IKA_VESC_TELEMETRI_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_vesc_telemetri_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_vesc_telemetri_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_VESC_TELEMETRI_TIP) return IKA_COZ_TIP;
     if (boy != IKA_VESC_TELEMETRI_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->motor = (uint8_t)ika__oku_u8(p);
+    m->motor = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->baglanti = (uint8_t)ika__oku_u8(p);
+    m->baglanti = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->rpm = (int32_t)ika__oku_u32(p);
+    m->rpm = (int32_t)ika_ic_oku_u32(p);
     p += 4;
-    m->akim_motor = (int16_t)ika__oku_u16(p);
+    m->akim_motor = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->akim_giris = (int16_t)ika__oku_u16(p);
+    m->akim_giris = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->gerilim_giris = (uint16_t)ika__oku_u16(p);
+    m->gerilim_giris = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->sicaklik_fet = (int16_t)ika__oku_u16(p);
+    m->sicaklik_fet = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->sicaklik_motor = (int16_t)ika__oku_u16(p);
+    m->sicaklik_motor = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->duty = (int16_t)ika__oku_u16(p);
+    m->duty = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->takometre = (int32_t)ika__oku_u32(p);
+    m->takometre = (int32_t)ika_ic_oku_u32(p);
     p += 4;
-    m->hata = (uint8_t)ika__oku_u8(p);
+    m->hata = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     if (!ika_motor_gecerli(m->motor)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -1208,77 +1208,77 @@ static inline size_t ika_ikart_durum_paketle(const ika_ikart_durum_t *m, uint16_
     if (!ika_sistem_durumu_gecerli(m->durum)) return 0;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return 0;
     if (m->yukler & ~IKA_YUK_BAYRAKLARI_MASKE) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_IKART_DURUM_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->durum);
-    p = ika__yaz_u16(p, (uint16_t)m->neden);
-    p = ika__yaz_u8(p, (uint8_t)m->pdb_ok);
-    p = ika__yaz_u16(p, (uint16_t)m->v12_mv);
-    p = ika__yaz_u16(p, (uint16_t)m->vsys_mv);
-    p = ika__yaz_u8(p, (uint8_t)m->yukler);
-    p = ika__yaz_u8(p, (uint8_t)m->lazer_acik);
-    p = ika__yaz_u8(p, (uint8_t)m->lazer_deneme);
-    p = ika__yaz_u8(p, (uint8_t)m->fren_istek);
-    p = ika__yaz_u8(p, (uint8_t)m->step_istek);
-    p = ika__yaz_u16(p, (uint16_t)m->taret_yatay);
-    p = ika__yaz_u16(p, (uint16_t)m->taret_dikey);
-    p = ika__yaz_u8(p, (uint8_t)m->taret_ev_tamam);
-    p = ika__yaz_u16(p, (uint16_t)m->sicaklik_kart);
-    p = ika__yaz_u16(p, (uint16_t)m->sicaklik_ntc1);
-    p = ika__yaz_u16(p, (uint16_t)m->sicaklik_ntc2);
-    p = ika__yaz_u8(p, (uint8_t)m->su_algilandi);
-    p = ika__yaz_u16(p, (uint16_t)m->t3_kayip_paket);
-    p = ika__yaz_u16(p, (uint16_t)m->reddedilen_paket);
-    p = ika__yaz_u16(p, (uint16_t)m->hata_kodu);
-    return ika__crc_ekle(tampon, IKA_IKART_DURUM_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_IKART_DURUM_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->durum);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->neden);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->pdb_ok);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->v12_mv);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->vsys_mv);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yukler);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->lazer_acik);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->lazer_deneme);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->fren_istek);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->step_istek);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->taret_yatay);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->taret_dikey);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->taret_ev_tamam);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sicaklik_kart);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sicaklik_ntc1);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->sicaklik_ntc2);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->su_algilandi);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->t3_kayip_paket);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->reddedilen_paket);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->hata_kodu);
+    return ika_ic_crc_ekle(tampon, IKA_IKART_DURUM_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_ikart_durum_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_ikart_durum_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_IKART_DURUM_TIP) return IKA_COZ_TIP;
     if (boy != IKA_IKART_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->durum = (uint8_t)ika__oku_u8(p);
+    m->durum = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->neden = (uint16_t)ika__oku_u16(p);
+    m->neden = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->pdb_ok = (uint8_t)ika__oku_u8(p);
+    m->pdb_ok = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->v12_mv = (uint16_t)ika__oku_u16(p);
+    m->v12_mv = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->vsys_mv = (uint16_t)ika__oku_u16(p);
+    m->vsys_mv = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yukler = (uint8_t)ika__oku_u8(p);
+    m->yukler = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->lazer_acik = (uint8_t)ika__oku_u8(p);
+    m->lazer_acik = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->lazer_deneme = (uint8_t)ika__oku_u8(p);
+    m->lazer_deneme = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->fren_istek = (uint8_t)ika__oku_u8(p);
+    m->fren_istek = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->step_istek = (uint8_t)ika__oku_u8(p);
+    m->step_istek = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->taret_yatay = (int16_t)ika__oku_u16(p);
+    m->taret_yatay = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->taret_dikey = (int16_t)ika__oku_u16(p);
+    m->taret_dikey = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->taret_ev_tamam = (uint8_t)ika__oku_u8(p);
+    m->taret_ev_tamam = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->sicaklik_kart = (int16_t)ika__oku_u16(p);
+    m->sicaklik_kart = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->sicaklik_ntc1 = (int16_t)ika__oku_u16(p);
+    m->sicaklik_ntc1 = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->sicaklik_ntc2 = (int16_t)ika__oku_u16(p);
+    m->sicaklik_ntc2 = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->su_algilandi = (uint8_t)ika__oku_u8(p);
+    m->su_algilandi = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->t3_kayip_paket = (uint16_t)ika__oku_u16(p);
+    m->t3_kayip_paket = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->reddedilen_paket = (uint16_t)ika__oku_u16(p);
+    m->reddedilen_paket = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->hata_kodu = (uint16_t)ika__oku_u16(p);
+    m->hata_kodu = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_sistem_durumu_gecerli(m->durum)) return IKA_COZ_ENUM;
     if (m->neden & ~IKA_ACIL_DUR_NEDENI_MASKE) return IKA_COZ_BIT;
@@ -1300,29 +1300,29 @@ typedef struct {
 static inline size_t ika_guc_telemetri_paketle(const ika_guc_telemetri_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_GUC_TELEMETRI_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_GUC_TELEMETRI_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->gerilim);
-    p = ika__yaz_u16(p, (uint16_t)m->akim);
-    p = ika__yaz_u16(p, (uint16_t)m->guc);
-    p = ika__yaz_u32(p, (uint32_t)m->tuketilen_mah);
-    return ika__crc_ekle(tampon, IKA_GUC_TELEMETRI_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_GUC_TELEMETRI_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gerilim);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->akim);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->guc);
+    p = ika_ic_yaz_u32(p, (uint32_t)m->tuketilen_mah);
+    return ika_ic_crc_ekle(tampon, IKA_GUC_TELEMETRI_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_guc_telemetri_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_guc_telemetri_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_GUC_TELEMETRI_TIP) return IKA_COZ_TIP;
     if (boy != IKA_GUC_TELEMETRI_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->gerilim = (uint16_t)ika__oku_u16(p);
+    m->gerilim = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->akim = (int16_t)ika__oku_u16(p);
+    m->akim = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->guc = (uint16_t)ika__oku_u16(p);
+    m->guc = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->tuketilen_mah = (uint32_t)ika__oku_u32(p);
+    m->tuketilen_mah = (uint32_t)ika_ic_oku_u32(p);
     p += 4;
     return IKA_COZ_TAMAM;
 }
@@ -1343,35 +1343,35 @@ typedef struct {
 static inline size_t ika_ikart_imu_paketle(const ika_ikart_imu_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_IKART_IMU_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_IKART_IMU_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->ivme_x);
-    p = ika__yaz_u16(p, (uint16_t)m->ivme_y);
-    p = ika__yaz_u16(p, (uint16_t)m->ivme_z);
-    p = ika__yaz_u16(p, (uint16_t)m->gyro_x);
-    p = ika__yaz_u16(p, (uint16_t)m->gyro_y);
-    p = ika__yaz_u16(p, (uint16_t)m->gyro_z);
-    return ika__crc_ekle(tampon, IKA_IKART_IMU_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_IKART_IMU_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->ivme_x);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->ivme_y);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->ivme_z);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gyro_x);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gyro_y);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gyro_z);
+    return ika_ic_crc_ekle(tampon, IKA_IKART_IMU_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_ikart_imu_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_ikart_imu_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_IKART_IMU_TIP) return IKA_COZ_TIP;
     if (boy != IKA_IKART_IMU_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->ivme_x = (int16_t)ika__oku_u16(p);
+    m->ivme_x = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->ivme_y = (int16_t)ika__oku_u16(p);
+    m->ivme_y = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->ivme_z = (int16_t)ika__oku_u16(p);
+    m->ivme_z = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->gyro_x = (int16_t)ika__oku_u16(p);
+    m->gyro_x = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->gyro_y = (int16_t)ika__oku_u16(p);
+    m->gyro_y = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->gyro_z = (int16_t)ika__oku_u16(p);
+    m->gyro_z = (int16_t)ika_ic_oku_u16(p);
     p += 2;
     return IKA_COZ_TAMAM;
 }
@@ -1396,44 +1396,44 @@ static inline size_t ika_t3_durum_paketle(const ika_t3_durum_t *m, uint16_t sira
 {
     if (tampon_boyu < IKA_T3_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (!ika_sistem_durumu_gecerli(m->durum)) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_T3_DURUM_TIP, sira);
-    p = ika__yaz_u8(p, (uint8_t)m->durum);
-    p = ika__yaz_u16(p, (uint16_t)m->cpu_sicaklik);
-    p = ika__yaz_u8(p, (uint8_t)m->disk_doluluk);
-    p = ika__yaz_u8(p, (uint8_t)m->kayit_aktif);
-    p = ika__yaz_u16(p, (uint16_t)m->kosu_suresi_s);
-    p = ika__yaz_u8(p, (uint8_t)m->otonom_asama);
-    p = ika__yaz_u8(p, (uint8_t)m->ikart_baglanti);
-    p = ika__yaz_u8(p, (uint8_t)m->yki_kayip_yuzde);
-    p = ika__yaz_u16(p, (uint16_t)m->reddedilen_paket);
-    return ika__crc_ekle(tampon, IKA_T3_DURUM_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_T3_DURUM_TIP, sira);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->durum);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->cpu_sicaklik);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->disk_doluluk);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->kayit_aktif);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->kosu_suresi_s);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->otonom_asama);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->ikart_baglanti);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->yki_kayip_yuzde);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->reddedilen_paket);
+    return ika_ic_crc_ekle(tampon, IKA_T3_DURUM_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_t3_durum_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_t3_durum_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_T3_DURUM_TIP) return IKA_COZ_TIP;
     if (boy != IKA_T3_DURUM_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->durum = (uint8_t)ika__oku_u8(p);
+    m->durum = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->cpu_sicaklik = (int16_t)ika__oku_u16(p);
+    m->cpu_sicaklik = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->disk_doluluk = (uint8_t)ika__oku_u8(p);
+    m->disk_doluluk = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->kayit_aktif = (uint8_t)ika__oku_u8(p);
+    m->kayit_aktif = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->kosu_suresi_s = (uint16_t)ika__oku_u16(p);
+    m->kosu_suresi_s = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->otonom_asama = (uint8_t)ika__oku_u8(p);
+    m->otonom_asama = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->ikart_baglanti = (uint8_t)ika__oku_u8(p);
+    m->ikart_baglanti = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->yki_kayip_yuzde = (uint8_t)ika__oku_u8(p);
+    m->yki_kayip_yuzde = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->reddedilen_paket = (uint16_t)ika__oku_u16(p);
+    m->reddedilen_paket = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (!ika_sistem_durumu_gecerli(m->durum)) return IKA_COZ_ENUM;
     return IKA_COZ_TAMAM;
@@ -1464,56 +1464,56 @@ static inline size_t ika_istasyon_giris_paketle(const ika_istasyon_giris_t *m, u
     if (tampon_boyu < IKA_ISTASYON_GIRIS_VERI_BOYU + IKA_CERCEVE_EK) return 0;
     if (m->butonlar & ~IKA_ISTASYON_BUTONLARI_MASKE) return 0;
     if (m->anahtarlar & ~IKA_ISTASYON_ANAHTARLARI_MASKE) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_ISTASYON_GIRIS_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->protokol_surum);
-    p = ika__yaz_u16(p, (uint16_t)m->surus_x);
-    p = ika__yaz_u16(p, (uint16_t)m->surus_y);
-    p = ika__yaz_u16(p, (uint16_t)m->taret_x);
-    p = ika__yaz_u16(p, (uint16_t)m->taret_y);
-    p = ika__yaz_u16(p, (uint16_t)m->pot1);
-    p = ika__yaz_u16(p, (uint16_t)m->pot2);
-    p = ika__yaz_u16(p, (uint16_t)m->pot3);
-    p = ika__yaz_u16(p, (uint16_t)m->yedek_analog);
-    p = ika__yaz_u16(p, (uint16_t)m->butonlar);
-    p = ika__yaz_u8(p, (uint8_t)m->anahtarlar);
-    p = ika__yaz_u8(p, (uint8_t)m->estop);
-    p = ika__yaz_u16(p, (uint16_t)m->reddedilen_paket);
-    return ika__crc_ekle(tampon, IKA_ISTASYON_GIRIS_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_ISTASYON_GIRIS_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->protokol_surum);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->surus_x);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->surus_y);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->taret_x);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->taret_y);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->pot1);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->pot2);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->pot3);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->yedek_analog);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->butonlar);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->anahtarlar);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->estop);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->reddedilen_paket);
+    return ika_ic_crc_ekle(tampon, IKA_ISTASYON_GIRIS_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_istasyon_giris_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_istasyon_giris_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_ISTASYON_GIRIS_TIP) return IKA_COZ_TIP;
     if (boy != IKA_ISTASYON_GIRIS_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->protokol_surum = (uint16_t)ika__oku_u16(p);
+    m->protokol_surum = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->surus_x = (int16_t)ika__oku_u16(p);
+    m->surus_x = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->surus_y = (int16_t)ika__oku_u16(p);
+    m->surus_y = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->taret_x = (int16_t)ika__oku_u16(p);
+    m->taret_x = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->taret_y = (int16_t)ika__oku_u16(p);
+    m->taret_y = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->pot1 = (uint16_t)ika__oku_u16(p);
+    m->pot1 = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->pot2 = (uint16_t)ika__oku_u16(p);
+    m->pot2 = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->pot3 = (uint16_t)ika__oku_u16(p);
+    m->pot3 = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->yedek_analog = (uint16_t)ika__oku_u16(p);
+    m->yedek_analog = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->butonlar = (uint16_t)ika__oku_u16(p);
+    m->butonlar = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->anahtarlar = (uint8_t)ika__oku_u8(p);
+    m->anahtarlar = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->estop = (uint8_t)ika__oku_u8(p);
+    m->estop = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->reddedilen_paket = (uint16_t)ika__oku_u16(p);
+    m->reddedilen_paket = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
     if (m->butonlar & ~IKA_ISTASYON_BUTONLARI_MASKE) return IKA_COZ_BIT;
     if (m->anahtarlar & ~IKA_ISTASYON_ANAHTARLARI_MASKE) return IKA_COZ_BIT;
@@ -1535,32 +1535,32 @@ typedef struct {
 static inline size_t ika_istasyon_cikis_paketle(const ika_istasyon_cikis_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
 {
     if (tampon_boyu < IKA_ISTASYON_CIKIS_VERI_BOYU + IKA_CERCEVE_EK) return 0;
-    uint8_t *p = ika__baslik_yaz(tampon, IKA_ISTASYON_CIKIS_TIP, sira);
-    p = ika__yaz_u16(p, (uint16_t)m->gosterge);
-    p = ika__yaz_u8(p, (uint8_t)m->gosterge_modu);
-    p = ika__yaz_u8(p, (uint8_t)m->led_baglanti);
-    p = ika__yaz_u8(p, (uint8_t)m->led_estop);
-    p = ika__yaz_u8(p, (uint8_t)m->buzzer);
-    return ika__crc_ekle(tampon, IKA_ISTASYON_CIKIS_VERI_BOYU);
+    uint8_t *p = ika_ic_baslik_yaz(tampon, IKA_ISTASYON_CIKIS_TIP, sira);
+    p = ika_ic_yaz_u16(p, (uint16_t)m->gosterge);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->gosterge_modu);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->led_baglanti);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->led_estop);
+    p = ika_ic_yaz_u8(p, (uint8_t)m->buzzer);
+    return ika_ic_crc_ekle(tampon, IKA_ISTASYON_CIKIS_VERI_BOYU);
 }
 
 static inline ika_coz_sonuc_t ika_istasyon_cikis_coz(const uint8_t *paket, size_t boy, uint16_t *sira, ika_istasyon_cikis_t *m)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     if (paket[0] != IKA_ISTASYON_CIKIS_TIP) return IKA_COZ_TIP;
     if (boy != IKA_ISTASYON_CIKIS_VERI_BOYU + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     const uint8_t *p = paket + 3;
-    m->gosterge = (int16_t)ika__oku_u16(p);
+    m->gosterge = (int16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->gosterge_modu = (uint8_t)ika__oku_u8(p);
+    m->gosterge_modu = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->led_baglanti = (uint8_t)ika__oku_u8(p);
+    m->led_baglanti = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->led_estop = (uint8_t)ika__oku_u8(p);
+    m->led_estop = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
-    m->buzzer = (uint8_t)ika__oku_u8(p);
+    m->buzzer = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     return IKA_COZ_TAMAM;
 }
@@ -1638,12 +1638,12 @@ static inline const char *ika_mesaj_adi(uint8_t tip)
 static inline ika_coz_sonuc_t ika_cerceve_denetle(const uint8_t *paket, size_t boy, uint8_t *tip, uint16_t *sira)
 {
     if (boy < IKA_CERCEVE_EK) return IKA_COZ_KISA;
-    if (!ika__crc_dogru(paket, boy)) return IKA_COZ_CRC;
+    if (!ika_ic_crc_dogru(paket, boy)) return IKA_COZ_CRC;
     int veri_boyu = ika_veri_boyu(paket[0]);
     if (veri_boyu < 0) return IKA_COZ_TIP;
     if (boy != (size_t)veri_boyu + IKA_CERCEVE_EK) return IKA_COZ_UZUNLUK;
     *tip = paket[0];
-    *sira = ika__oku_u16(paket + 1);
+    *sira = ika_ic_oku_u16(paket + 1);
     return IKA_COZ_TAMAM;
 }
 
