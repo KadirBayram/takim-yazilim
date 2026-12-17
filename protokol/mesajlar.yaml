@@ -1,0 +1,489 @@
+# =====================================================================
+# Minval İKA mesaj tanımları  (TEK KAYNAK)
+# =====================================================================
+# Bu dosya elle düzenlenen TEK protokol dosyasıdır.
+# protokol/uretici/uret.py bu dosyadan şunları üretir:
+#   - C başlığı:   firmware/ortak/include/ika_mesajlar.h   (struct, enum, paketle/coz fonksiyonları)
+#   - TypeScript:  protokol/uretilen/ts/mesajlar.ts         (arayüz ve yki-kopru)
+#   - Python:      protokol/uretilen/python/ika_protokol/   (T3 ROS 2 düğümleri ve simülatör)
+#   - Test vektörleri: protokol/test_vektorleri/*.json      (3 dilin aynı baytları ürettiğini doğrulamak için)
+# Üretilen dosyalar elle düzenlenmez.
+#
+# Değişiklik kuralı: alan eklenir/çıkarılırsa "surum" artırılır.
+# Alanların SIRASI bayt sırasıdır. Bütün çok baytlı alanlar little-endian.
+#
+# Çerçeve:  [tip u8][sira u16][veri][crc16 u16]
+#   crc16 = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF), tip+sira+veri üzerinden.
+#   UART/USB hatlarında: COBS + 0x00 ayırıcı.  UDP'de: COBS yok.
+#
+# "VARSAYIM" yazan her değer Ihsan tarafından onaylanmamıştır (taslak).
+# =====================================================================
+
+surum: 0.1            # TASLAK, 17.12.2026
+
+# ---------------------------------------------------------------------
+# Hatlar
+# ---------------------------------------------------------------------
+hatlar:
+  IST_PC:   { aciklama: "İstasyon ESP32-S3 <-> YKİ PC, USB CDC seri", cerceve: cobs }
+  YKI_T3:   { aciklama: "YKİ PC <-> T3, UDP (Wi-Fi veya LTE)", cerceve: udp, port_t3: 47000, port_yki: 47001 }   # portlar VARSAYIM
+  YKI_GE:   { aciklama: "YKİ PC <-> Güvenlik ESP, UDP (Wi-Fi, router üzerinden)", cerceve: udp, port_ge: 47002 }   # port VARSAYIM
+  T3_KE:    { aciklama: "T3 <-> Kontrol ESP, UART 230400 8N1", cerceve: cobs, baud: 230400 }
+  KE_GE:    { aciklama: "Kontrol ESP <-> Güvenlik ESP, kart içi UART", cerceve: cobs, baud: 115200 }   # baud VARSAYIM
+  KOPRU_WEB: { aciklama: "yki-kopru <-> tarayıcı, WebSocket, JSON (alan adları aynı)", cerceve: json }
+
+# ---------------------------------------------------------------------
+# Sabitler (üreticide C #define, TS const, Python sabiti olur)
+# ---------------------------------------------------------------------
+sabitler:
+  # Periyotlar ve zaman aşımları (ms)
+  YKI_SURUS_PERIYOT_MS:        50      # VARSAYIM
+  YKI_T3_ZAMAN_ASIMI_MS:       500     # VARSAYIM
+  YKI_GE_ZAMAN_ASIMI_MS:       1000    # VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı)
+  T3_KE_HEARTBEAT_MS:          200     # KARAR (15.10.2026)
+  T3_KE_ZAMAN_ASIMI_MS:        600     # VARSAYIM (3 heartbeat)
+  KE_GE_PERIYOT_MS:            50      # VARSAYIM
+  KE_GE_ZAMAN_ASIMI_MS:        300     # VARSAYIM
+  VESC_KOMUT_PERIYOT_MS:       20      # VARSAYIM
+  GE_DONGU_MS:                 10      # öneri
+  # Sürüş
+  HIZ_SINIRI_MM_S:             3000    # VARSAYIM (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
+  ACISAL_HIZ_SINIRI_MRAD_S:    2000    # VARSAYIM
+  IVME_SINIRI_MM_S2:           1500    # VARSAYIM
+  TEKER_YARICAPI_MM:           203     # VARSAYIM (16" teker)
+  IZ_GENISLIGI_MM:             800     # VARSAYIM (sol-sağ teker merkezleri arası, mekanikten alınacak)
+  ARAC_DURDU_RPM_ESIGI:        20      # VARSAYIM
+  # Lazer (şartname 6.10, Tablo 5)
+  LAZER_MIN_SURE_MS:           1000
+  LAZER_MAX_DENEME:            3
+  # Diğer
+  ACIL_DUR_SIFIRLA_KODU:       0xA55A  # yanlışlıkla sıfırlamayı önlemek için sabit kod
+  VBAT_UYARI_MV:               48000   # VARSAYIM
+  VBAT_KESME_MV:               44500   # VARSAYIM (VESC LVC 44 V'un biraz üstü)
+
+# ---------------------------------------------------------------------
+# Enum ve bit alanları
+# ---------------------------------------------------------------------
+enumlar:
+  dugum:
+    YKI_PC: 1
+    ISTASYON_ESP: 2
+    T3: 3
+    KONTROL_ESP: 4
+    GUVENLIK_ESP: 5
+    SIMULATOR: 6
+
+  sistem_durumu:            # ORT-04 ortak durum makinesi
+    ACILIS: 0
+    BEKLEME: 1              # motorlar enerjisiz veya hız 0, komut bekleniyor
+    MANUEL: 2               # YKİ'den sürülüyor
+    OTONOM: 3
+    ACIL_DUR: 4             # kilitli, yalnızca ACIL_DUR_SIFIRLA ile çıkılır
+    HATA: 5
+
+  guvenlik_durumu:          # Güvenlik ESP'sinin kendi durum makinesi
+    ACILIS: 0
+    BEKLEME: 1              # ONAY yok, sıfırlama bekleniyor
+    ON_SARJ: 2              # ON_SARJ açık, DC bara doluyor
+    HAZIR: 3                # ONAY verildi, kontaktör kapalı
+    ACIL_DUR: 4
+    HATA: 5                 # ör. kontaktör yapışması
+
+  mod_istek:
+    BEKLEME: 1
+    MANUEL: 2
+    OTONOM: 3
+
+  baglanti_yolu:
+    YOK: 0
+    WIFI: 1
+    LTE: 2
+
+  lazer_adim:
+    IPTAL: 0
+    HAZIRLA: 1              # araç durdurulur, sürüş kilitlenir, nişan alınır (lazer kapalı)
+    ATES: 2                 # lazer sure_ms boyunca açılır (en az LAZER_MIN_SURE_MS)
+
+  taret_cikis:              # VARSAYIM: nişan için hangisi kullanılacak kesin değil
+    STEP: 0
+    SERVO: 1
+
+  taret_kontrol:
+    HIZ: 0                  # yatay/dikey = hız (santiderece/s)
+    KONUM: 1                # yatay/dikey = mutlak açı (santiderece)
+
+  kosu_islem:
+    KAYIT_BASLA: 1
+    KAYIT_DUR: 2
+    PAS_HAKKI: 3
+    OTONOM_BASLA: 4
+    OTONOM_DUR: 5
+
+  olay_seviye:
+    BILGI: 0
+    UYARI: 1
+    HATA: 2
+
+  motor:                    # VESC sırası (SC16IS752 #1 = M1,M2; #2 = M3,M4)
+    SOL_ON: 0
+    SOL_ARKA: 1
+    SAG_ON: 2
+    SAG_ARKA: 3
+
+bitalanlari:
+  acil_dur_nedeni:   # u16, birden fazla bit aynı anda 1 olabilir
+    boyut: u16
+    bitler:
+      YKI_ESTOP: 0            # istasyondaki mantar buton
+      ARAC_ESTOP: 1           # araç üstündeki E-STOP (ESTOP_DURUM)
+      YKI_BAGLANTI_YOK: 2
+      T3_BAGLANTI_YOK: 3
+      KE_BAGLANTI_YOK: 4
+      GE_BAGLANTI_YOK: 5
+      VBAT_DUSUK: 6
+      KONTAKTOR_HATASI: 7
+      WATCHDOG_RESET: 8
+      VESC_HATASI: 9
+      ISTASYON_USB_YOK: 10    # PC istasyon ESP'sini göremiyor
+      YAZILIM: 15
+
+  yuk_bayraklari:   # u8
+    boyut: u8
+    bitler:
+      FAR: 0
+      STOP: 1                 # elle stop lambası (frenlemede ayrıca otomatik yanar)
+      IKAZ: 2
+      BUZZER: 3
+      YEDEK: 4
+
+  istasyon_butonlari:   # u16 (istasyon pin haritası: docs/donanim.md, sayılar VARSAYIM)
+    boyut: u16
+    bitler:
+      BTN1: 0
+      BTN2: 1
+      BTN3: 2
+      BTN4: 3
+      BTN5: 4
+      BTN6: 5
+      TETIK: 6
+      KIRMIZI: 7
+      TARET_SW: 8
+
+  istasyon_anahtarlari:   # u8
+    boyut: u8
+    bitler:
+      MOD_OTONOM: 0           # 0 = manuel, 1 = otonom
+      FAR: 1
+      LAZER_KAPAK: 2          # kapaklı lazer anahtarı
+
+# ---------------------------------------------------------------------
+# Mesajlar
+# tip: u8 i8 u16 i16 u32 i32 | enum:<ad> (u8) | bit:<ad> (bitalanının boyutu)
+# hatlar: [ { hat, yon, periyot } ]   periyot: ms sayısı veya "olay"
+# ID aralıkları: 0x01-0x0F genel · 0x10-0x1F YKİ komutları · 0x20-0x2F T3->KE
+#                0x30-0x3F KE<->GE · 0x40-0x4F ikart telemetri · 0x50-0x5F T3 · 0x60-0x6F istasyon
+# ---------------------------------------------------------------------
+mesajlar:
+
+  # ======================= Genel =======================
+  - id: 0x01
+    ad: HEARTBEAT
+    aciklama: "T3 -> Kontrol ESP canlılık sinyali. Gelmezse KE motorları durdurur."
+    hatlar:
+      - { hat: T3_KE, yon: T3->KE, periyot: 200 }
+    alanlar:
+      - { ad: kaynak,            tip: enum:dugum }
+      - { ad: durum,             tip: enum:sistem_durumu }
+      - { ad: calisma_suresi_ms, tip: u32 }
+
+  - id: 0x02
+    ad: OLAY
+    aciklama: "Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kod listesi ilk sürümde serbest, sonra tablo yapılacak."
+    hatlar:
+      - { hat: T3_KE,  yon: KE->T3, periyot: olay }
+      - { hat: KE_GE,  yon: "GE->KE", periyot: olay }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: olay }
+      - { hat: YKI_GE, yon: GE->YKI, periyot: olay }
+    alanlar:
+      - { ad: kaynak,   tip: enum:dugum }
+      - { ad: seviye,   tip: enum:olay_seviye }
+      - { ad: kod,      tip: u16 }
+      - { ad: deger,    tip: i32 }
+      - { ad: zaman_ms, tip: u32, aciklama: "kaynağın açılıştan beri saati" }
+
+  - id: 0x03
+    ad: PING
+    aciklama: "Gecikme ölçümü (Wi-Fi/LTE geçiş kararı için). Alan PONG ile aynen geri döner."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: 1000 }
+      - { hat: YKI_GE, yon: YKI->GE, periyot: 1000 }
+    alanlar:
+      - { ad: yki_zaman_ms, tip: u32 }
+      - { ad: yol,          tip: enum:baglanti_yolu }
+
+  - id: 0x04
+    ad: PONG
+    hatlar:
+      - { hat: YKI_T3, yon: T3->YKI, periyot: olay }
+      - { hat: YKI_GE, yon: GE->YKI, periyot: olay }
+    alanlar:
+      - { ad: yki_zaman_ms, tip: u32, aciklama: "PING'den aynen kopyalanır" }
+      - { ad: cevaplayan,   tip: enum:dugum }
+      - { ad: yol,          tip: enum:baglanti_yolu }
+
+  # ======================= YKİ komutları =======================
+  - id: 0x10
+    ad: YKI_SURUS
+    aciklama: "Operatörün sürüş komutu. Aynı zamanda YKİ -> T3 heartbeat'idir: gelmezse T3 sıfır hız gönderir."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: 50 }
+    alanlar:
+      - { ad: dogrusal_hiz, tip: i16, birim: mm/s }
+      - { ad: acisal_hiz,   tip: i16, birim: mrad/s, aciklama: "pozitif = sola dönüş" }
+      - { ad: hiz_siniri,   tip: u8,  birim: "%",   aciklama: "istasyon POT1, 0-100" }
+      - { ad: acil_dur,     tip: u8,  aciklama: "1 = istasyon E-STOP basılı" }
+      - { ad: yol,          tip: enum:baglanti_yolu }
+      - { ad: yki_zaman_ms, tip: u32 }
+
+  - id: 0x11
+    ad: YKI_GUVENLIK
+    aciklama: "YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026)."
+    hatlar:
+      - { hat: YKI_GE, yon: YKI->GE, periyot: 50 }
+    alanlar:
+      - { ad: acil_dur,           tip: u8, aciklama: "1 = istasyon E-STOP basılı veya istasyon USB kopuk" }
+      - { ad: neden,              tip: bit:acil_dur_nedeni }
+      - { ad: yol,                tip: enum:baglanti_yolu }
+      - { ad: yki_zaman_ms,       tip: u32 }
+
+  - id: 0x12
+    ad: ACIL_DUR_SIFIRLA
+    aciklama: "Operatörün elle sıfırlama isteği. Yalnızca E-STOP bırakılmış ve bütün heartbeat'ler geliyorsa kabul edilir."
+    hatlar:
+      - { hat: YKI_GE, yon: YKI->GE, periyot: olay }
+      - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
+    alanlar:
+      - { ad: kod, tip: u16, aciklama: "ACIL_DUR_SIFIRLA_KODU olmalı" }
+
+  - id: 0x13
+    ad: MOD_KOMUT
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
+    alanlar:
+      - { ad: istek, tip: enum:mod_istek }
+
+  - id: 0x14
+    ad: YUK_KOMUT
+    aciklama: "Far, stop, ikaz, buzzer, yedek çıkış. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: 1000 }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: 1000 }
+    alanlar:
+      - { ad: yukler, tip: bit:yuk_bayraklari }
+
+  - id: 0x15
+    ad: TARET_KOMUT
+    aciklama: "Taret yatay/dikey. Lazer HAZIRLA veya ATES adımındayken KE reddeder (lazer kilidi)."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: 50 }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: 50 }
+    alanlar:
+      - { ad: cikis,   tip: enum:taret_cikis }
+      - { ad: kontrol, tip: enum:taret_kontrol }
+      - { ad: yatay,   tip: i16, birim: "cdeg veya cdeg/s" }
+      - { ad: dikey,   tip: i16, birim: "cdeg veya cdeg/s" }
+
+  - id: 0x16
+    ad: TARET_EVE_GIT
+    aciklama: "Step eksenleri ev anahtarlarına göre sıfırlanır."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
+    alanlar:
+      - { ad: eksen_maskesi, tip: u8, aciklama: "bit0 yatay, bit1 dikey" }
+
+  - id: 0x17
+    ad: LAZER_KOMUT
+    aciklama: "İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| < ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
+    alanlar:
+      - { ad: adim,    tip: enum:lazer_adim }
+      - { ad: sure_ms, tip: u16, aciklama: "ATES için; LAZER_MIN_SURE_MS'den küçükse KE bunu kullanır" }
+
+  - id: 0x18
+    ad: KOSU_KOMUT
+    aciklama: "Kayıt başlat/durdur, pas hakkı, otonom başlat/durdur. T3'te işlenir."
+    hatlar:
+      - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
+    alanlar:
+      - { ad: islem, tip: enum:kosu_islem }
+      - { ad: deger, tip: u16, aciklama: "ör. pas hakkı için aşama no" }
+
+  # ======================= T3 -> Kontrol ESP =======================
+  - id: 0x20
+    ad: SURUS_KOMUT
+    aciklama: "T3'ün KE'ye ilettiği son hız komutu (manuelde YKİ'den, otonomda planlayıcıdan). KE ayrıca HIZ_SINIRI_MM_S ile sınırlar ve rampalar."
+    hatlar:
+      - { hat: T3_KE, yon: T3->KE, periyot: 50 }
+    alanlar:
+      - { ad: dogrusal_hiz, tip: i16, birim: mm/s }
+      - { ad: acisal_hiz,   tip: i16, birim: mrad/s }
+      - { ad: hiz_siniri,   tip: u8,  birim: "%" }
+
+  # ======================= Kontrol ESP <-> Güvenlik ESP =======================
+  - id: 0x30
+    ad: KONTROL_DURUM
+    aciklama: "KE -> GE. Aynı zamanda KE heartbeat'idir."
+    hatlar:
+      - { hat: KE_GE, yon: KE->GE, periyot: 50 }
+    alanlar:
+      - { ad: durum,          tip: enum:sistem_durumu }
+      - { ad: t3_baglanti,    tip: u8, aciklama: "1 = T3 heartbeat geliyor" }
+      - { ad: arac_hareketli, tip: u8, aciklama: "1 = herhangi bir |rpm| eşik üstünde" }
+      - { ad: fren_istek,     tip: u8 }
+      - { ad: lazer_acik,     tip: u8 }
+      - { ad: hata_kodu,      tip: u16 }
+
+  - id: 0x31
+    ad: GUVENLIK_DURUM
+    aciklama: "Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür)."
+    hatlar:
+      - { hat: KE_GE,  yon: GE->KE,  periyot: 50 }
+      - { hat: T3_KE,  yon: KE->T3,  periyot: 100 }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 100 }
+      - { hat: YKI_GE, yon: GE->YKI, periyot: 100 }
+    alanlar:
+      - { ad: durum,          tip: enum:guvenlik_durumu }
+      - { ad: neden,          tip: bit:acil_dur_nedeni }
+      - { ad: onay,           tip: u8, aciklama: "ONAY_ESP çıkışı" }
+      - { ad: kontaktor_fb,   tip: u8, aciklama: "KONT_FB okuması, 1 = kapalı" }
+      - { ad: fren_izin,      tip: u8 }
+      - { ad: on_sarj,        tip: u8 }
+      - { ad: estop_basili,   tip: u8, aciklama: "ESTOP_DURUM, 1 = basılı veya kablo kopuk" }
+      - { ad: vbat_mv,        tip: u16, birim: mV }
+      - { ad: yki_son_ms,     tip: u16, birim: ms, aciklama: "son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç)" }
+      - { ad: wifi_rssi,      tip: i8,  birim: dBm }
+      - { ad: reset_nedeni,   tip: u8,  aciklama: "esp_reset_reason() değeri" }
+
+  # ======================= ikart telemetrisi (KE -> T3 -> YKİ) =======================
+  - id: 0x40
+    ad: VESC_TELEMETRI
+    aciklama: "Her motor için ayrı mesaj, motor başına 10 Hz. VESC COMM_GET_VALUES'tan çevrilir."
+    hatlar:
+      - { hat: T3_KE,  yon: KE->T3,  periyot: 100 }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 100 }
+    alanlar:
+      - { ad: motor,          tip: enum:motor }
+      - { ad: baglanti,       tip: u8,  aciklama: "1 = VESC cevap veriyor" }
+      - { ad: rpm,            tip: i32, birim: rpm, aciklama: "mekanik rpm (ERPM / kutup çifti, VARSAYIM: kutup çifti sayısı motordan alınacak)" }
+      - { ad: akim_motor,     tip: i16, birim: "0.01 A" }
+      - { ad: akim_giris,     tip: i16, birim: "0.01 A" }
+      - { ad: gerilim_giris,  tip: u16, birim: "0.01 V" }
+      - { ad: sicaklik_fet,   tip: i16, birim: "0.1 C" }
+      - { ad: sicaklik_motor, tip: i16, birim: "0.1 C" }
+      - { ad: duty,           tip: i16, birim: "0.1 %" }
+      - { ad: takometre,      tip: i32, aciklama: "VESC tachometer (odometri için)" }
+      - { ad: hata,           tip: u8,  aciklama: "VESC mc_fault_code" }
+
+  - id: 0x41
+    ad: IKART_DURUM
+    aciklama: "Kontrol ESP'nin genel durumu, 10 Hz. KE -> T3 yönünde heartbeat yerine de geçer."
+    hatlar:
+      - { hat: T3_KE,  yon: KE->T3,  periyot: 100 }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 100 }
+    alanlar:
+      - { ad: durum,           tip: enum:sistem_durumu }
+      - { ad: neden,           tip: bit:acil_dur_nedeni }
+      - { ad: pdb_ok,          tip: u8 }
+      - { ad: v12_mv,          tip: u16, birim: mV }
+      - { ad: vsys_mv,         tip: u16, birim: mV, aciklama: "ADS1115 AIN3 (VSYS/2)" }
+      - { ad: yukler,          tip: bit:yuk_bayraklari, aciklama: "gerçek çıkış durumu" }
+      - { ad: lazer_acik,      tip: u8 }
+      - { ad: lazer_deneme,    tip: u8 }
+      - { ad: fren_istek,      tip: u8 }
+      - { ad: step_istek,      tip: u8 }
+      - { ad: taret_yatay,     tip: i16, birim: cdeg }
+      - { ad: taret_dikey,     tip: i16, birim: cdeg }
+      - { ad: taret_ev_tamam,  tip: u8,  aciklama: "bit0 yatay, bit1 dikey" }
+      - { ad: sicaklik_kart,   tip: i16, birim: "0.1 C", aciklama: "LM75BD" }
+      - { ad: sicaklik_ntc1,   tip: i16, birim: "0.1 C" }
+      - { ad: sicaklik_ntc2,   tip: i16, birim: "0.1 C" }
+      - { ad: su_algilandi,    tip: u8 }
+      - { ad: t3_kayip_paket,  tip: u16 }
+      - { ad: hata_kodu,       tip: u16 }
+
+  - id: 0x42
+    ad: GUC_TELEMETRI
+    aciklama: "PDB üzerindeki INA238 (J17 üzerinden KE'nin I2C hattında), 5 Hz."
+    hatlar:
+      - { hat: T3_KE,  yon: KE->T3,  periyot: 200 }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 200 }
+    alanlar:
+      - { ad: gerilim,       tip: u16, birim: "0.01 V" }
+      - { ad: akim,          tip: i16, birim: "0.1 A" }
+      - { ad: guc,           tip: u16, birim: W }
+      - { ad: tuketilen_mah, tip: u32, birim: mAh }
+
+  - id: 0x43
+    ad: IKART_IMU
+    aciklama: "ikart üzerindeki MPU-6050. Ana IMU T3'tedir; bu yedek/kutu titreşimi için."
+    hatlar:
+      - { hat: T3_KE,  yon: KE->T3,  periyot: 50 }
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 200 }
+    alanlar:
+      - { ad: ivme_x, tip: i16, birim: mg }
+      - { ad: ivme_y, tip: i16, birim: mg }
+      - { ad: ivme_z, tip: i16, birim: mg }
+      - { ad: gyro_x, tip: i16, birim: "0.1 deg/s" }
+      - { ad: gyro_y, tip: i16, birim: "0.1 deg/s" }
+      - { ad: gyro_z, tip: i16, birim: "0.1 deg/s" }
+
+  # ======================= T3 -> YKİ =======================
+  - id: 0x50
+    ad: T3_DURUM
+    hatlar:
+      - { hat: YKI_T3, yon: T3->YKI, periyot: 1000 }
+    alanlar:
+      - { ad: durum,          tip: enum:sistem_durumu }
+      - { ad: cpu_sicaklik,   tip: i16, birim: "0.1 C" }
+      - { ad: disk_doluluk,   tip: u8,  birim: "%" }
+      - { ad: kayit_aktif,    tip: u8 }
+      - { ad: kosu_suresi_s,  tip: u16, birim: s, aciklama: "15 dk koşu sayacı" }
+      - { ad: otonom_asama,   tip: u8,  aciklama: "0 = yok; aşama listesi T3'te tanımlanacak" }
+      - { ad: ikart_baglanti, tip: u8 }
+      - { ad: yki_kayip_yuzde, tip: u8, birim: "%" }
+
+  # ======================= İstasyon ESP <-> PC =======================
+  - id: 0x60
+    ad: ISTASYON_GIRIS
+    aciklama: "İstasyon kartındaki bütün girişler, 50 Hz. USB koparsa PC bunu acil durdurma sayar."
+    hatlar:
+      - { hat: IST_PC, yon: ESP->PC, periyot: 20 }
+    alanlar:
+      - { ad: surus_x,    tip: i16, aciklama: "-1000..1000, kalibre edilmiş, ölü bölge uygulanmış" }
+      - { ad: surus_y,    tip: i16 }
+      - { ad: taret_x,    tip: i16 }
+      - { ad: taret_y,    tip: i16 }
+      - { ad: pot1,       tip: u16, aciklama: "0..1000 (hız sınırı)" }
+      - { ad: pot2,       tip: u16 }
+      - { ad: pot3,       tip: u16 }
+      - { ad: yedek_analog, tip: u16 }
+      - { ad: butonlar,   tip: bit:istasyon_butonlari }
+      - { ad: anahtarlar, tip: bit:istasyon_anahtarlari }
+      - { ad: estop,      tip: u8, aciklama: "1 = basılı veya kablo kopuk (NC kontak)" }
+
+  - id: 0x61
+    ad: ISTASYON_CIKIS
+    aciklama: "PC'den istasyon kartına: gösterge, LED, buzzer. Olayda ve 2 Hz tekrar."
+    hatlar:
+      - { hat: IST_PC, yon: PC->ESP, periyot: 500 }
+    alanlar:
+      - { ad: gosterge,      tip: i16, aciklama: "TM1637'de gösterilecek sayı" }
+      - { ad: gosterge_modu, tip: u8,  aciklama: "0 sayı, 1 süre mm:ss, 2 kapalı" }
+      - { ad: led_baglanti,  tip: u8,  aciklama: "0 kapalı, 1 yanık, 2 yavaş yanıp söner, 3 hızlı" }
+      - { ad: led_estop,     tip: u8 }
+      - { ad: buzzer,        tip: u8,  aciklama: "0 kapalı, 1 kısa bip, 2 sürekli" }
