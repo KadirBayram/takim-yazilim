@@ -3,7 +3,7 @@
   "tip": 96,
   "sira": 24576,
   "alanlar": {
-    "protokol_surum": 2,
+    "protokol_surum": 3,
     "surus_x": 19282,
     "surus_y": -2405,
     "taret_x": -24092,
@@ -17,6 +17,6 @@
     "estop": 44,
     "reddedilen_paket": 10101
   },
-  "cerceve_hex": "6000600200524b9bf6e4a12d4d7678bf2308cf517aaa00052c75279f24",
-  "cobs_hex": "026003600212524b9bf6e4a12d4d7678bf2308cf517aaa07052c75279f2400"
+  "cerceve_hex": "6000600300524b9bf6e4a12d4d7678bf2308cf517aaa00052c75279c13",
+  "cobs_hex": "026003600312524b9bf6e4a12d4d7678bf2308cf517aaa07052c75279c1300"
 }

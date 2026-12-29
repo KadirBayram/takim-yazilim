@@ -74,7 +74,6 @@ export function sahteDurumHesapla(zaman_s: number, ariza: SahteArizalar): EkranD
     fren_izin: hazir ? 1 : 0,
     estop_basili: ariza.arac_estop ? 1 : 0,
     vbat_mv: Math.round(BATARYA_BASLANGIC_MV - zaman_s * 5), // saniyede 5 mV düşer
-    wifi_rssi: -55 + Math.round(Math.random() * 6),
 
     istasyon_estop: ariza.istasyon_estop ? 1 : 0,
 

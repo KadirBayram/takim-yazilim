@@ -1,5 +1,5 @@
 /* OTOMATİK ÜRETİLDİ. ELLE DÜZENLEMEYİN.
- * C test vektörleri. Kaynak: protokol/test_vektorleri/*.json (uret.py ile aynı anda üretilir).
+ * C test vektörleri. Kaynak: protokol/test_vektorleri/ (uret.py ile aynı anda üretilir).
  * Yalnızca firmware/ortak/test/test_protokol.c içinden kullanılır. */
 #ifndef IKA_VEKTORLER_H
 #define IKA_VEKTORLER_H
@@ -12,10 +12,10 @@
 
 static int ika_vektor_heartbeat(void)
 {
-    static const uint8_t beklenen[] = {0x01, 0x00, 0x01, 0x02, 0x00, 0x03, 0x03, 0x83, 0xA4, 0xBC, 0x15, 0xBD, 0x76};
+    static const uint8_t beklenen[] = {0x01, 0x00, 0x01, 0x03, 0x00, 0x03, 0x03, 0x83, 0xA4, 0xBC, 0x15, 0x6E, 0x31};
     ika_heartbeat_t m;
     memset(&m, 0, sizeof m);
-    m.protokol_surum = (uint16_t)2;
+    m.protokol_surum = (uint16_t)3;
     m.kaynak = (uint8_t)3;
     m.durum = (uint8_t)3;
     m.calisma_suresi_ms = (uint32_t)364684419u;
@@ -60,10 +60,10 @@ static int ika_vektor_olay(void)
 
 static int ika_vektor_ping(void)
 {
-    static const uint8_t beklenen[] = {0x03, 0x00, 0x03, 0x02, 0x00, 0x6F, 0x02, 0x2A, 0x58, 0x02, 0x7E, 0x8F};
+    static const uint8_t beklenen[] = {0x03, 0x00, 0x03, 0x03, 0x00, 0x6F, 0x02, 0x2A, 0x58, 0x02, 0x1F, 0x37};
     ika_ping_t m;
     memset(&m, 0, sizeof m);
-    m.protokol_surum = (uint16_t)2;
+    m.protokol_surum = (uint16_t)3;
     m.yki_zaman_ms = (uint32_t)1479148143u;
     m.yol = (uint8_t)2;
     uint8_t tampon[IKA_MAKS_CERCEVE_BOYU];
@@ -81,10 +81,10 @@ static int ika_vektor_ping(void)
 
 static int ika_vektor_pong(void)
 {
-    static const uint8_t beklenen[] = {0x04, 0x00, 0x04, 0x02, 0x00, 0xAE, 0x5C, 0x37, 0x8E, 0x01, 0x01, 0x1C, 0x17};
+    static const uint8_t beklenen[] = {0x04, 0x00, 0x04, 0x03, 0x00, 0xAE, 0x5C, 0x37, 0x8E, 0x01, 0x01, 0xCF, 0x50};
     ika_pong_t m;
     memset(&m, 0, sizeof m);
-    m.protokol_surum = (uint16_t)2;
+    m.protokol_surum = (uint16_t)3;
     m.yki_zaman_ms = (uint32_t)2385992878u;
     m.cevaplayan = (uint8_t)1;
     m.yol = (uint8_t)1;
@@ -306,10 +306,10 @@ static int ika_vektor_surus_komut(void)
 
 static int ika_vektor_kontrol_durum(void)
 {
-    static const uint8_t beklenen[] = {0x30, 0x00, 0x30, 0x02, 0x00, 0x01, 0xCB, 0x14, 0x5D, 0xA6, 0xEF, 0x37, 0xE3, 0xFB};
+    static const uint8_t beklenen[] = {0x30, 0x00, 0x30, 0x03, 0x00, 0x01, 0xCB, 0x14, 0x5D, 0xA6, 0xEF, 0x37, 0xC0, 0x10};
     ika_kontrol_durum_t m;
     memset(&m, 0, sizeof m);
-    m.protokol_surum = (uint16_t)2;
+    m.protokol_surum = (uint16_t)3;
     m.durum = (uint8_t)1;
     m.t3_baglanti = (uint8_t)203;
     m.arac_hareketli = (uint8_t)20;
@@ -335,7 +335,7 @@ static int ika_vektor_kontrol_durum(void)
 
 static int ika_vektor_guvenlik_durum(void)
 {
-    static const uint8_t beklenen[] = {0x31, 0x00, 0x31, 0x01, 0x55, 0x05, 0x0A, 0x53, 0x9C, 0xE5, 0x2E, 0x77, 0x3D, 0xC0, 0xE8, 0x89, 0x52, 0x9B, 0xEA, 0xD6, 0x4D};
+    static const uint8_t beklenen[] = {0x31, 0x00, 0x31, 0x01, 0x55, 0x05, 0x0A, 0x53, 0x9C, 0xE5, 0x2E, 0x77, 0x3D, 0xC0, 0xE8, 0x09, 0x52, 0x3F, 0x1B, 0x33};
     ika_guvenlik_durum_t m;
     memset(&m, 0, sizeof m);
     m.durum = (uint8_t)1;
@@ -347,9 +347,8 @@ static int ika_vektor_guvenlik_durum(void)
     m.estop_basili = (uint8_t)46;
     m.vbat_mv = (uint16_t)15735;
     m.yki_son_ms = (uint16_t)59584;
-    m.wifi_rssi = (int8_t)-119;
-    m.reset_nedeni = (uint8_t)82;
-    m.reddedilen_paket = (uint16_t)60059;
+    m.reset_nedeni = (uint8_t)9;
+    m.reddedilen_paket = (uint16_t)16210;
     uint8_t tampon[IKA_MAKS_CERCEVE_BOYU];
     size_t boy = ika_guvenlik_durum_paketle(&m, 12544u, tampon, sizeof tampon);
     if (boy != sizeof beklenen || memcmp(tampon, beklenen, boy) != 0) return 1;
@@ -366,9 +365,8 @@ static int ika_vektor_guvenlik_durum(void)
     if (c.estop_basili != m.estop_basili) return 10;
     if (c.vbat_mv != m.vbat_mv) return 11;
     if (c.yki_son_ms != m.yki_son_ms) return 12;
-    if (c.wifi_rssi != m.wifi_rssi) return 13;
-    if (c.reset_nedeni != m.reset_nedeni) return 14;
-    if (c.reddedilen_paket != m.reddedilen_paket) return 15;
+    if (c.reset_nedeni != m.reset_nedeni) return 13;
+    if (c.reddedilen_paket != m.reddedilen_paket) return 14;
     return 0;
 }
 
@@ -549,10 +547,10 @@ static int ika_vektor_t3_durum(void)
 
 static int ika_vektor_istasyon_giris(void)
 {
-    static const uint8_t beklenen[] = {0x60, 0x00, 0x60, 0x02, 0x00, 0x52, 0x4B, 0x9B, 0xF6, 0xE4, 0xA1, 0x2D, 0x4D, 0x76, 0x78, 0xBF, 0x23, 0x08, 0xCF, 0x51, 0x7A, 0xAA, 0x00, 0x05, 0x2C, 0x75, 0x27, 0x9F, 0x24};
+    static const uint8_t beklenen[] = {0x60, 0x00, 0x60, 0x03, 0x00, 0x52, 0x4B, 0x9B, 0xF6, 0xE4, 0xA1, 0x2D, 0x4D, 0x76, 0x78, 0xBF, 0x23, 0x08, 0xCF, 0x51, 0x7A, 0xAA, 0x00, 0x05, 0x2C, 0x75, 0x27, 0x9C, 0x13};
     ika_istasyon_giris_t m;
     memset(&m, 0, sizeof m);
-    m.protokol_surum = (uint16_t)2;
+    m.protokol_surum = (uint16_t)3;
     m.surus_x = (int16_t)19282;
     m.surus_y = (int16_t)-2405;
     m.taret_x = (int16_t)-24092;

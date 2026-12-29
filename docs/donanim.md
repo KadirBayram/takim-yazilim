@@ -1,6 +1,6 @@
 # Donanım özeti (yazılımın bilmesi gerekenler)
 
-Kaynak: ikart şeması (Autodesk Fusion, bölüm 0-12, Aralık 2026) ve devir dosyaları. Kart henüz üretilmedi ve test edilmedi.
+Kaynak: ikart GPIO Pin Raporu ve ikart şeması (Aralık 2026); sinyal lambası pinleri kart v3-6 bilgisine göre (takım, 29.12.2026). Kart henüz üretilmedi ve test edilmedi.
 Pinler kodda **yalnızca** her projenin `include/pinler.h` dosyasında tanımlanır.
 
 ## 1. Kontrol ESP32-S3 (U8, ESP32-S3-WROOM-1 N16R8)
@@ -16,7 +16,8 @@ Pinler kodda **yalnızca** her projenin `include/pinler.h` dosyasında tanımlan
 | IO10 | IKAZ_EN | çıkış | → PDB (döner ikaz lambası) |
 | IO11 | BUZZER_EN | çıkış | → PDB (12 V buzzer) |
 | IO12 | STEP_DIKEY | çıkış | TMC2209 #2 STEP |
-| IO13 | YEDEK_EN | çıkış | → PDB |
+| IO13 | SINYAL_SOL_EN | çıkış | → PDB (sol sinyal lambası; eski şemada YEDEK_EN) |
+| IO3 | SINYAL_SAG_EN | çıkış | → PDB (sağ sinyal lambası, kart v3-6). Strapping pini: resette dışarıdan 1'e çekilmemeli |
 | IO14 | SERVO1_PWM | çıkış | 50 Hz. Donanımda KONT_ONAY ile VE'lenir |
 | IO15 | SAFE_TX | UART | → güvenlik ESP |
 | IO16 | SAFE_RX | UART | ← güvenlik ESP |
@@ -35,7 +36,7 @@ Pinler kodda **yalnızca** her projenin `include/pinler.h` dosyasında tanımlan
 | IO48 | LED_CTRL | çıkış | mavi LED |
 | IO1 | STEP_YATAY | çıkış | TMC2209 #1 STEP |
 | IO2 | DIR_YATAY | çıkış | TMC2209 #1 DIR |
-| IO0, IO3, IO45, IO46 | — | | strapping, kullanılmaz |
+| IO0, IO45, IO46 | — | | strapping, kullanılmaz |
 | IO35–IO37 | — | | PSRAM'a ayrılmış, kullanılmaz |
 
 TMC2209: bağımsız STEP/DIR modu, 1/16 mikroadım (MS1=MS2=1), UART kullanılmıyor, akım VREF ile ~1,2 A RMS.

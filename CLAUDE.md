@@ -26,19 +26,17 @@ Bütün mesajların tek kaynağı: `protokol/mesajlar.yaml`.
  ┌──────────────────────────┐   Wi-Fi 5 GHz / LTE   ┌────────┐  Ethernet  ┌──────────────┐ UART 230400 ┌──────────────────────┐
  │ İstasyon ESP32-S3 ─USB─► │ ◄──────────────────►  │ Router │ ◄────────► │ T3 Gemstone  │ ◄─────────► │ ikart                │
  │ PC: yki-kopru + web UI   │        UDP            │ (+LTE) │            │ ROS 2 Humble │             │  Kontrol ESP32-S3    │──► 4× VESC (UART, izole)
- └──────────────────────────┘                       └───┬────┘            └──────────────┘             │  Güvenlik ESP32-S3   │──► PDB (kontaktör, fren, yükler)
-                                                        │  Wi-Fi (doğrudan, UDP)                       └──────────┬───────────┘
-                                                        └──────────────────────────────────────────────► Güvenlik ESP
+ └──────────────────────────┘                       └────────┘            └──────────────┘             │  Güvenlik ESP32-S3   │──► PDB (kontaktör, fren, yükler)
 ```
 
 | Birim | Görevi |
 |---|---|
 | **İstasyon ESP32-S3** (`firmware/yki-esp`) | Joystick, pot, buton, anahtar ve istasyon E-STOP'unu okur, USB (CDC seri) ile PC'ye yollar. TM1637 gösterge, LED, buzzer sürer. Wi-Fi kullanmaz. |
 | **YKİ PC** (`arayuz/`) | `yki-kopru`: USB'den istasyonu okur, araca UDP komut ve heartbeat yollar, telemetriyi alır, web arayüzüne WebSocket ile verir. Web arayüzü tarayıcıda çalışır. |
-| **Router** | Araçta. Wi-Fi + LTE. T3'e Ethernet ile bağlı. Güvenlik ESP'si de bu ağa kendi Wi-Fi'ı ile bağlanır. |
+| **Router** | Araçta. Wi-Fi + LTE. T3'e Ethernet ile bağlı. |
 | **T3 Gemstone O1** (`t3/`) | Ubuntu 22.04, ARM64, TI AM67A. ROS 2 Humble. Kameralar (3 adet), LiDAR (Hesai XT16, Ethernet), IMU, GPS, kayıt, canlı yayın, otonomi. YKİ komutlarını kontrol ESP'sine iletir. |
-| **Kontrol ESP32-S3** (`firmware/kontrol-esp`) | T3'ten komut alır. 4 VESC'i 2× SC16IS752 (I2C→UART) üzerinden sürer ve telemetri okur. Yükler (far, stop, ikaz, buzzer, yedek, lazer), 2 taret step motoru (TMC2209 STEP/DIR), 2 servo, fren isteği. Ek I2C sensörler: MPU-6050, LM75BD, ADS1115, PDB'deki INA238. Güvenlik kararı **vermez**. |
-| **Güvenlik ESP32-S3** (`firmware/guvenlik-esp`) | Şartname 7.8 gereği ayrı güvenlik alt sistemi. Kontaktör ONAY'ı, fren izni, ön şarj, E-STOP ve kontaktör geri bildirimi, VBAT ölçümü. Harici watchdog TPS3430. YKİ heartbeat'ini ve istasyon E-STOP'unu **kendi Wi-Fi'ı üzerinden doğrudan** alır (karar: 07.12.2026). |
+| **Kontrol ESP32-S3** (`firmware/kontrol-esp`) | T3'ten komut alır. 4 VESC'i 2× SC16IS752 (I2C→UART) üzerinden sürer ve telemetri okur. Yükler (far, stop, ikaz, buzzer, sağ/sol sinyal, lazer), 2 taret step motoru (TMC2209 STEP/DIR), 2 servo, fren isteği. Ek I2C sensörler: MPU-6050, LM75BD, ADS1115, PDB'deki INA238. Güvenlik kararı **vermez**. |
+| **Güvenlik ESP32-S3** (`firmware/guvenlik-esp`) | Şartname 7.8 gereği ayrı güvenlik alt sistemi. Kontaktör ONAY'ı, fren izni, ön şarj, E-STOP ve kontaktör geri bildirimi, VBAT ölçümü. Harici watchdog TPS3430. YKİ heartbeat'ini ve istasyon E-STOP'unu **T3 → kontrol ESP → kart içi UART** yolundan alır; Wi-Fi kullanmaz (karar: 25.12.2026). |
 | **PDB** | Ayrı kart (tasarımcı: Enes). Regülatörler, sigortalar, yük anahtarları, kontaktör ve fren sürücüleri. ikart'tan 3,3 V lojik sinyallerle sürülür. Yazılım yok. |
 | **4× VESC** (Flipsky 75100 Pro V2.0) | Hub motor sürücüleri. Her biri ayrı UART, 115200 baud, optokuplörlü. VESC'in kendi protokolü (bkz. bölüm 5.4). |
 
@@ -62,6 +60,7 @@ ika-yazilim/
 │   ├── kontrol-esp/             # PlatformIO, Arduino çatısı
 │   ├── guvenlik-esp/            # PlatformIO, Arduino çatısı, ayrı proje
 │   └── yki-esp/                 # PlatformIO, Arduino çatısı
+├── kabul_testleri/              # gereksinim Bölüm 8 (T-01..T-12): simülatör arayüzü ve gerçek kart testi
 ├── t3/                          # ROS 2 Humble çalışma alanı (src/ altında paketler)
 ├── arayuz/
 │   ├── kopru/                   # yki-kopru: Node.js + TypeScript (USB seri + UDP + WebSocket)
@@ -83,7 +82,7 @@ ika-yazilim/
 | LiDAR/harita görüntüsü | İleride `rosbridge` veya Foxglove. Sürüş komutları için **kullanılmaz** | `[VARSAYIM]` |
 | Simülatör | Python 3.10+ | `[VARSAYIM]` |
 
-Neden komutlar rosbridge ile değil kendi UDP protokolümüzle gidiyor: (1) güvenlik ESP'si ROS konuşamaz ama YKİ heartbeat'ini doğrudan almak zorunda, (2) LTE'de TCP/WebSocket gecikmesi ve takılması sürüş için uygun değil, (3) aynı ikili mesajlar her yerde kullanılınca tek tanım yeter.
+Neden komutlar rosbridge ile değil kendi UDP protokolümüzle gidiyor: (1) güvenlik ESP'si ROS konuşamaz ama YKİ paketini aynen almak zorunda, (2) LTE'de TCP/WebSocket gecikmesi ve takılması sürüş için uygun değil, (3) aynı ikili mesajlar her yerde kullanılınca tek tanım yeter.
 
 ## 5. Haberleşme
 
@@ -106,21 +105,20 @@ Bütün mesajlar `protokol/mesajlar.yaml`'da tanımlıdır. **Elle mesaj yapıs�
 |---|---|---|
 | `IST_PC` | İstasyon ESP ↔ PC, USB CDC | COBS. Baud USB'de anlamsız; 115200 yazılır |
 | `YKI_T3` | PC ↔ T3, UDP | T3 portu 47000, YKİ portu 47001 `[VARSAYIM]` |
-| `YKI_GE` | PC ↔ Güvenlik ESP, UDP | GE portu 47002 `[VARSAYIM]` |
 | `T3_KE` | T3 ↔ Kontrol ESP, UART | **230400 baud, 8N1, COBS** (karar 15.10.2026). T3 tarafı UART-WKUP0 (header pin 18 TX / 26 RX, device tree gerekebilir) |
 | `KE_GE` | Kontrol ESP ↔ Güvenlik ESP, UART (kart içi) | 115200 baud `[VARSAYIM]` |
 | `KOPRU_WEB` | yki-kopru ↔ tarayıcı, WebSocket | Aynı mesajlar JSON olarak (alan adları yaml ile aynı) |
 
-IP adresleri (router, T3, güvenlik ESP) henüz belirlenmedi: `[VARSAYIM]` T3 192.168.10.2, güvenlik ESP 192.168.10.3, YKİ PC 192.168.10.100. Tek yapılandırma dosyasında tut.
+IP adresleri (router, T3) henüz belirlenmedi: `[VARSAYIM]` T3 192.168.10.2, YKİ PC 192.168.10.100. Tek yapılandırma dosyasında tut.
 
-LTE yolu: operatör ağında doğrudan erişim olmadığı için VPN (WireGuard önerisi). Güvenlik ESP'sine de ulaşılabilmesi için VPN'in **router'da** sonlanması gerekir. `[VARSAYIM: LTE router modeli seçilmedi]`
+LTE yolu: operatör ağında doğrudan erişim olmadığı için VPN (WireGuard önerisi). `[VARSAYIM: LTE router modeli seçilmedi]`
 
 ### 5.3 Zaman aşımları
 
 | Kaynak → alıcı | Periyot | Zaman aşımı | Zaman aşımında ne olur | Durum |
 |---|---|---|---|---|
 | YKİ → T3 (`YKI_SURUS` heartbeat yerine geçer) | 50 ms | 500 ms | T3 sıfır hız gönderir, sistem ACIL_DUR | `[VARSAYIM]` |
-| YKİ → Güvenlik ESP (`YKI_GUVENLIK`) | 50 ms | 1000 ms | ONAY ve FREN_IZIN kesilir, kilitlenir | `[VARSAYIM]`, Wi-Fi/LTE geçiş süresinden uzun olmalı |
+| YKİ → T3 → KE → Güvenlik ESP (`YKI_GUVENLIK`) | 50 ms | 1000 ms | ONAY ve FREN_IZIN kesilir, kilitlenir | `[VARSAYIM]`, Wi-Fi/LTE geçiş süresinden uzun olmalı |
 | T3 → Kontrol ESP (`HEARTBEAT`) | **200 ms** (karar) | 600 ms | Motor komutu 0, FREN_ISTEK 0, lazer kapalı, GE'ye bildirilir | zaman aşımı `[VARSAYIM]` |
 | Kontrol ESP ↔ Güvenlik ESP | 50 ms | 300 ms | GE: ONAY ve FREN_IZIN keser. KE: motor komutu 0 | `[VARSAYIM]` |
 | Kontrol ESP → VESC | 20 ms (50 Hz) | VESC ayarı (VESC Tool "timeout") | VESC motoru bırakır | `[VARSAYIM]` |
@@ -159,7 +157,7 @@ Kontrol ESP'si VESC'in kendi UART protokolünü konuşur: `0x02, uzunluk, veri, 
 ## 8. Simülatör
 
 `simulator/` gerçek aracın yerine geçer, böylece arayüz ve T3 kodu donanım olmadan geliştirilir.
-- YKİ tarafına karşı: T3 ve güvenlik ESP'si gibi davranır (UDP 47000 ve 47002 portları).
+- YKİ tarafına karşı: T3 gibi davranır (UDP 47000 portu).
 - T3 köprüsüne karşı: kontrol ESP'si gibi davranır (sanal seri port, `socat` ile pty).
 - Basit araç modeli: skid steer kinematiği, VESC telemetrisi (rpm, akım, sıcaklık), batarya düşüşü, kontaktör ve fren durumu.
 - Arıza enjeksiyonu (klavye veya komut satırı): E-STOP, bağlantı kopması, paket kaybı ve gecikme, VESC hatası, düşük batarya, kontaktör yapışması.

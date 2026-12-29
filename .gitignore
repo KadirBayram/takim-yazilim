@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+.pio/
 # C testinin derlenmiş hâli
 test_protokol
 test_protokol.exe

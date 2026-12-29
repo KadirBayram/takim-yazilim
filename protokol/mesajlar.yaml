@@ -24,9 +24,9 @@
 #   Reddedilen paketler bir sayaçta tutulur ve telemetride "reddedilen_paket" olarak görünür.
 #   İstisna: OLAY.kod serbest u16'dır; bilinmeyen kod paketi reddettirmez (yeni kodlar eski alıcıda da görünsün).
 #
-# Aktarma (karar 17.12.2026): bir düğüm başka bir düğümün mesajını aktarırken (ör. T3, GUVENLIK_DURUM'u
-#   YKİ'ye) paketi yeniden çerçeveler: sira ve crc aktaranındır. Aynı mesaj iki yoldan gelirse
-#   (GUVENLIK_DURUM: T3 üzerinden ve GE'den doğrudan) alıcı bunları kaynak porta göre ayrı sayar.
+# Aktarma (karar 25.12.2026, gereksinim KE-04a): T3 ve kontrol ESP, YKI_GUVENLIK ile ACIL_DUR_SIFIRLA'yı
+#   (YKİ -> GE yönü) ve GUVENLIK_DURUM ile OLAY'ı (GE -> YKİ yönü) baytı baytına aynen aktarır:
+#   sira, zaman damgası ve crc ilk gönderenindir. Alıcı sıra numarasını kaynak düğüme göre ayrı sayar.
 #
 # Sürüm kontrolü (karar 17.12.2026): HEARTBEAT, PING, PONG, KONTROL_DURUM ve ISTASYON_GIRIS
 #   "protokol_surum" taşır (= sabitler.PROTOKOL_SURUM). Uyuşmazlıkta:
@@ -38,7 +38,9 @@
 # "VARSAYIM" yazan her değer Ihsan tarafından onaylanmamıştır (taslak).
 # =====================================================================
 
-surum: 0.2            # TASLAK, 17.12.2026. Pakette sabitler.PROTOKOL_SURUM olarak gider (0.2 -> 2)
+surum: 0.3            # TASLAK. Pakette sabitler.PROTOKOL_SURUM olarak gider (0.3 -> 3)
+# 0.3: YKI_GE hattı kaldırıldı (GE Wi-Fi kullanmaz, karar 25.12.2026); YKI_GUVENLIK ve ACIL_DUR_SIFIRLA
+#      T3 -> KE -> GE yolundan gider; wifi_rssi kalktı; YEDEK yerine SINYAL_SAG/SINYAL_SOL; yeni olay kodları.
 
 # ---------------------------------------------------------------------
 # Hatlar
@@ -46,7 +48,6 @@ surum: 0.2            # TASLAK, 17.12.2026. Pakette sabitler.PROTOKOL_SURUM olar
 hatlar:
   IST_PC:   { aciklama: "İstasyon ESP32-S3 <-> YKİ PC, USB CDC seri", cerceve: cobs }
   YKI_T3:   { aciklama: "YKİ PC <-> T3, UDP (Wi-Fi veya LTE)", cerceve: udp, port_t3: 47000, port_yki: 47001 }   # portlar VARSAYIM
-  YKI_GE:   { aciklama: "YKİ PC <-> Güvenlik ESP, UDP (Wi-Fi, router üzerinden)", cerceve: udp, port_ge: 47002 }   # port VARSAYIM
   T3_KE:    { aciklama: "T3 <-> Kontrol ESP, UART 230400 8N1", cerceve: cobs, baud: 230400 }
   KE_GE:    { aciklama: "Kontrol ESP <-> Güvenlik ESP, kart içi UART", cerceve: cobs, baud: 115200 }   # baud VARSAYIM
   KOPRU_WEB: { aciklama: "yki-kopru <-> tarayıcı, WebSocket, JSON (alan adları aynı)", cerceve: json }
@@ -56,12 +57,12 @@ hatlar:
 # ---------------------------------------------------------------------
 sabitler:
   # Protokol
-  PROTOKOL_SURUM:              2       # "surum" 0.2. surum her artınca bu da artar
+  PROTOKOL_SURUM:              3       # "surum" 0.3. surum her artınca bu da artar
   # Periyotlar ve zaman aşımları (ms)
   YKI_SURUS_PERIYOT_MS:        50      # VARSAYIM
   YKI_T3_ZAMAN_ASIMI_MS:       500     # VARSAYIM
   YKI_GE_PERIYOT_MS:           50      # VARSAYIM
-  YKI_GE_ZAMAN_ASIMI_MS:       1000    # VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı)
+  YKI_GE_ZAMAN_ASIMI_MS:       1000    # VARSAYIM (GE'de YKI_GUVENLIK zaman aşımı; Wi-Fi/LTE geçişinden uzun olmalı)
   TARET_PERIYOT_MS:            50      # VARSAYIM
   T3_KE_HEARTBEAT_MS:          200     # KARAR (15.10.2026)
   T3_KE_ZAMAN_ASIMI_MS:        600     # VARSAYIM (3 heartbeat)
@@ -70,12 +71,12 @@ sabitler:
   VESC_KOMUT_PERIYOT_MS:       20      # VARSAYIM
   GE_DONGU_MS:                 10      # öneri
   # Sürüş
-  HIZ_SINIRI_MM_S:             3000    # VARSAYIM (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
-  ACISAL_HIZ_SINIRI_MRAD_S:    2000    # VARSAYIM
-  IVME_SINIRI_MM_S2:           1500    # VARSAYIM
-  TEKER_YARICAPI_MM:           203     # VARSAYIM (16" teker)
+  HIZ_SINIRI_MM_S:             3000    # takım onayı 29.12.2026 (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
+  ACISAL_HIZ_SINIRI_MRAD_S:    2000    # takım onayı 29.12.2026 (2 rad/s)
+  IVME_SINIRI_MM_S2:           1500    # takım onayı 29.12.2026
+  TEKER_YARICAPI_MM:           203     # takım onayı 29.12.2026 (8 inç)
   IZ_GENISLIGI_MM:             800     # VARSAYIM (sol-sağ teker merkezleri arası, mekanikten alınacak)
-  ARAC_DURDU_RPM_ESIGI:        20      # VARSAYIM
+  ARAC_DURDU_RPM_ESIGI:        0       # takım onayı 29.12.2026. |rpm| <= eşik ise araç durmuş sayılır
   # Lazer (şartname 6.10, Tablo 5)
   LAZER_MIN_SURE_MS:           1000
   LAZER_MAX_DENEME:            3
@@ -84,6 +85,37 @@ sabitler:
   ACIL_DUR_SIFIRLA_KODU:       0xA55A  # yanlışlıkla sıfırlamayı önlemek için sabit kod
   VBAT_UYARI_MV:               48000   # VARSAYIM
   VBAT_KESME_MV:               44500   # VARSAYIM (VESC LVC 44 V'un biraz üstü)
+  VBAT_HISTEREZIS_MV:          1000    # VARSAYIM (kesmeden sonra bu kadar yükselmeden sıfırlama kabul edilmez)
+  VBAT_OLCUM_UST_MV:           65000   # VARSAYIM (bunun üstü ölçüm hatası sayılır; tam dolu batarya 58,4 V)
+  # Güvenlik ESP
+  ON_SARJ_SURE_MS:             1000    # GEÇİCİ (takım, 29.12.2026). Tezgâhta ölçülüp değiştirilecek
+  KONTAKTOR_SURE_MS:           200     # kontaktörün çekme/bırakma için tanınan süre (GE-07)
+  WDI_PERIYOT_MS:              160     # TPS3430 penceresi 113-225 ms
+  # Motor ve fren
+  KUTUP_CIFTI:                 15      # VARSAYIM! Motor etiketinden/VESC Tool'dan alınacak; yanlışsa hız yanlış olur
+  MOTOR_YON_SOL_ON:            1       # VARSAYIM (1 = düz, 0 = ters)
+  MOTOR_YON_SOL_ARKA:          1       # VARSAYIM
+  MOTOR_YON_SAG_ON:            0       # VARSAYIM
+  MOTOR_YON_SAG_ARKA:          0       # VARSAYIM
+  FREN_BIRAKMA_GECIKME_MS:     150     # VARSAYIM (fren açılmadan motor döndürülmez)
+  FREN_SIKMA_GECIKME_MS:       200     # VARSAYIM (araç durduktan sonra)
+  VESC_CEVAP_ZAMAN_ASIMI_MS:   500     # VARSAYIM (5 cevapsız telemetri isteği)
+  # Taret
+  STEP_TUR_DARBE:              3200    # 1/16 mikroadım
+  TARET_DISLI_ORANI:           1       # VARSAYIM (mekanikten alınacak)
+  TARET_HIZ_SINIRI_CDEG_S:     3000    # VARSAYIM
+  TARET_EV_HIZI_CDEG_S:        500     # VARSAYIM
+  TARET_EV_MAX_CDEG:           36000   # VARSAYIM (ev sensörü bu açı içinde bulunmazsa hata)
+  TARET_YATAY_SINIR_CDEG:      17000   # VARSAYIM (kablo sarılması, +/-)
+  TARET_DIKEY_SINIR_CDEG:      4500    # VARSAYIM (+/-)
+  SERVO_SINIR_CDEG:            4500    # VARSAYIM (+/-; 1000-2000 us)
+  SERVO_HIZ_CDEG_S:            9000    # VARSAYIM
+  # Sensör sınırları
+  DEVRILME_SINIR_DERECE:       45      # gereksinim KE-18
+  CARPMA_SINIR_MG:             4000    # VARSAYIM
+  SICAKLIK_UYARI_C:            70      # VARSAYIM
+  SU_ESIGI_MV:                 2000    # VARSAYIM (kuru ~3300 mV, ıslanınca düşer)
+  SONT_MIKROOHM:               500     # VARSAYIM (PDB'deki INA238 şöntü, Enes'ten alınacak)
 
 # ---------------------------------------------------------------------
 # Enum ve bit alanları
@@ -157,6 +189,25 @@ enumlar:
     TARET_RED_LAZER_KILIDI: 5
     SURUS_RED_LAZER_KILIDI: 6
     PAKET_REDDEDILDI: 7           # deger = mesaj tipi (sayaç zaten telemetride; bu yalnızca ilk red için)
+    DURUM_DEGISTI: 8              # deger = yeni durum (sistem_durumu veya guvenlik_durumu, kaynağa göre)
+    ACIL_DUR_GIRILDI: 9           # deger = acil_dur_nedeni bitleri
+    SIFIRLAMA_REDDEDILDI: 10      # deger = engel olan acil_dur_nedeni bitleri
+    KOMUT_REDDEDILDI: 11          # deger = mesaj tipi (durum izin vermiyor)
+    VBAT_UYARI: 12                # deger = mV
+    KONTAKTOR_YAPISIK: 13
+    KONTAKTOR_CEKMEDI: 14
+    VBAT_OLCUM_HATASI: 15         # deger = mV
+    VESC_CEVAP_YOK: 16            # deger = motor
+    VESC_HATA_KODU: 17            # deger = motor * 256 + mc_fault_code
+    I2C_CIHAZ_YOK: 18             # deger = I2C adresi
+    I2C_HAT_KURTARILDI: 19
+    DEVRILME: 20                  # deger = açı (derece)
+    CARPMA: 21                    # deger = ivme (mg)
+    SU_ALGILANDI: 22              # deger = mV
+    SICAKLIK_YUKSEK: 23           # deger = 0,1 C
+    TARET_EV_YOK: 24              # konum komutu eve gitmeden geldi (deger = eksen)
+    TARET_EV_BULUNAMADI: 25       # deger = eksen
+    ACILIS_RESET_NEDENI: 26       # deger = esp_reset_reason()
 
   motor:                    # VESC sırası (SC16IS752 #1 = M1,M2; #2 = M3,M4)
     SOL_ON: 0
@@ -188,7 +239,8 @@ bitalanlari:
       STOP: 1                 # elle stop lambası (frenlemede ayrıca otomatik yanar)
       IKAZ: 2
       BUZZER: 3
-      YEDEK: 4
+      SINYAL_SAG: 4           # kontrol ESP IO3
+      SINYAL_SOL: 5           # kontrol ESP IO13
 
   istasyon_butonlari:   # u16 (istasyon pin haritası: docs/donanim.md, sayılar VARSAYIM)
     boyut: u16
@@ -238,7 +290,6 @@ mesajlar:
       - { hat: T3_KE,  yon: KE->T3, periyot: olay }
       - { hat: KE_GE,  yon: "GE->KE", periyot: olay }
       - { hat: YKI_T3, yon: T3->YKI, periyot: olay }
-      - { hat: YKI_GE, yon: GE->YKI, periyot: olay }
     alanlar:
       - { ad: kaynak,   tip: enum:dugum }
       - { ad: seviye,   tip: enum:olay_seviye }
@@ -251,7 +302,6 @@ mesajlar:
     aciklama: "Gecikme ölçümü (Wi-Fi/LTE geçiş kararı için). Alan PONG ile aynen geri döner."
     hatlar:
       - { hat: YKI_T3, yon: YKI->T3, periyot: 1000 }
-      - { hat: YKI_GE, yon: YKI->GE, periyot: 1000 }
     alanlar:
       - { ad: protokol_surum, tip: u16 }
       - { ad: yki_zaman_ms, tip: u32 }
@@ -261,7 +311,6 @@ mesajlar:
     ad: PONG
     hatlar:
       - { hat: YKI_T3, yon: T3->YKI, periyot: olay }
-      - { hat: YKI_GE, yon: GE->YKI, periyot: olay }
     alanlar:
       - { ad: protokol_surum, tip: u16, aciklama: "cevaplayanın kendi PROTOKOL_SURUM'u (PING'den kopyalanmaz)" }
       - { ad: yki_zaman_ms, tip: u32, aciklama: "PING'den aynen kopyalanır" }
@@ -285,9 +334,11 @@ mesajlar:
 
   - id: 0x11
     ad: YKI_GUVENLIK
-    aciklama: "YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026)."
+    aciklama: "YKİ'den güvenlik ESP'sine heartbeat + E-STOP. Yol: YKİ -> T3 -> KE -> GE (karar 25.12.2026). T3 ve KE aynen aktarır, kendileri üretmez. Gelmezse GE ONAY'ı keser."
     hatlar:
-      - { hat: YKI_GE, yon: YKI->GE, periyot: YKI_GE_PERIYOT_MS }
+      - { hat: YKI_T3, yon: YKI->T3, periyot: YKI_GE_PERIYOT_MS }
+      - { hat: T3_KE,  yon: T3->KE,  periyot: YKI_GE_PERIYOT_MS }
+      - { hat: KE_GE,  yon: KE->GE,  periyot: YKI_GE_PERIYOT_MS }
     alanlar:
       - { ad: acil_dur,           tip: u8, aciklama: "1 = istasyon E-STOP basılı veya istasyon USB kopuk" }
       - { ad: neden,              tip: bit:acil_dur_nedeni }
@@ -298,9 +349,9 @@ mesajlar:
     ad: ACIL_DUR_SIFIRLA
     aciklama: "Operatörün elle sıfırlama isteği. Yalnızca E-STOP bırakılmış ve bütün heartbeat'ler geliyorsa kabul edilir."
     hatlar:
-      - { hat: YKI_GE, yon: YKI->GE, periyot: olay }
       - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
       - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
+      - { hat: KE_GE,  yon: KE->GE,  periyot: olay }
     alanlar:
       - { ad: kod, tip: u16, aciklama: "ACIL_DUR_SIFIRLA_KODU olmalı" }
 
@@ -314,7 +365,7 @@ mesajlar:
 
   - id: 0x14
     ad: YUK_KOMUT
-    aciklama: "Far, stop, ikaz, buzzer, yedek çıkış. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir."
+    aciklama: "Far, stop, ikaz, buzzer, sağ ve sol sinyal lambaları. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir."
     hatlar:
       - { hat: YKI_T3, yon: YKI->T3, periyot: 1000 }
       - { hat: T3_KE,  yon: T3->KE,  periyot: 1000 }
@@ -344,7 +395,7 @@ mesajlar:
 
   - id: 0x17
     ad: LAZER_KOMUT
-    aciklama: "İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| < ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder."
+    aciklama: "İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| <= ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder."
     hatlar:
       - { hat: YKI_T3, yon: YKI->T3, periyot: olay }
       - { hat: T3_KE,  yon: T3->KE,  periyot: olay }
@@ -385,16 +436,15 @@ mesajlar:
       - { ad: arac_hareketli, tip: u8, aciklama: "1 = herhangi bir |rpm| eşik üstünde" }
       - { ad: fren_istek,     tip: u8 }
       - { ad: lazer_acik,     tip: u8 }
-      - { ad: hata_kodu,      tip: u16 }
+      - { ad: hata_kodu,      tip: u16, aciklama: "KE'nin kendi acil durdurma nedenleri (acil_dur_nedeni bitleri). 0 değilse GE ACIL_DUR'a geçer" }
 
   - id: 0x31
     ad: GUVENLIK_DURUM
-    aciklama: "Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür)."
+    aciklama: "Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir (GE'nin ağ bağlantısı yok)."
     hatlar:
       - { hat: KE_GE,  yon: GE->KE,  periyot: KE_GE_PERIYOT_MS }
       - { hat: T3_KE,  yon: KE->T3,  periyot: 100 }
       - { hat: YKI_T3, yon: T3->YKI, periyot: 100 }
-      - { hat: YKI_GE, yon: GE->YKI, periyot: 100 }
     alanlar:
       - { ad: durum,          tip: enum:guvenlik_durumu }
       - { ad: neden,          tip: bit:acil_dur_nedeni }
@@ -405,7 +455,6 @@ mesajlar:
       - { ad: estop_basili,   tip: u8, aciklama: "ESTOP_DURUM, 1 = basılı veya kablo kopuk" }
       - { ad: vbat_mv,        tip: u16, birim: mV }
       - { ad: yki_son_ms,     tip: u16, birim: ms, aciklama: "son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç)" }
-      - { ad: wifi_rssi,      tip: i8,  birim: dBm }
       - { ad: reset_nedeni,   tip: u8,  aciklama: "esp_reset_reason() değeri" }
       - { ad: reddedilen_paket, tip: u16, aciklama: "GE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar)" }
 

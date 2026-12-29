@@ -1,5 +1,5 @@
 # OTOMATİK ÜRETİLDİ. ELLE DÜZENLEMEYİN.
-# Kaynak: protokol/mesajlar.yaml (surum 0.2)
+# Kaynak: protokol/mesajlar.yaml (surum 0.3)
 # Üretici: protokol/uretici/uret.py
 """Minval İKA protokolü: sabitler, enum'lar, mesaj sınıfları, paketle/coz, CRC ve COBS."""
 
@@ -13,11 +13,11 @@ from typing import ClassVar
 # ---------------------------------------------------------------------------
 # Sabitler
 # ---------------------------------------------------------------------------
-PROTOKOL_SURUM = 2  # "surum" 0.2. surum her artınca bu da artar
+PROTOKOL_SURUM = 3  # "surum" 0.3. surum her artınca bu da artar
 YKI_SURUS_PERIYOT_MS = 50  # VARSAYIM
 YKI_T3_ZAMAN_ASIMI_MS = 500  # VARSAYIM
 YKI_GE_PERIYOT_MS = 50  # VARSAYIM
-YKI_GE_ZAMAN_ASIMI_MS = 1000  # VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı)
+YKI_GE_ZAMAN_ASIMI_MS = 1000  # VARSAYIM (GE'de YKI_GUVENLIK zaman aşımı; Wi-Fi/LTE geçişinden uzun olmalı)
 TARET_PERIYOT_MS = 50  # VARSAYIM
 T3_KE_HEARTBEAT_MS = 200  # KARAR (15.10.2026)
 T3_KE_ZAMAN_ASIMI_MS = 600  # VARSAYIM (3 heartbeat)
@@ -25,21 +25,47 @@ KE_GE_PERIYOT_MS = 50  # VARSAYIM
 KE_GE_ZAMAN_ASIMI_MS = 300  # VARSAYIM
 VESC_KOMUT_PERIYOT_MS = 20  # VARSAYIM
 GE_DONGU_MS = 10  # öneri
-HIZ_SINIRI_MM_S = 3000  # VARSAYIM (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
-ACISAL_HIZ_SINIRI_MRAD_S = 2000  # VARSAYIM
-IVME_SINIRI_MM_S2 = 1500  # VARSAYIM
-TEKER_YARICAPI_MM = 203  # VARSAYIM (16" teker)
+HIZ_SINIRI_MM_S = 3000  # takım onayı 29.12.2026 (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
+ACISAL_HIZ_SINIRI_MRAD_S = 2000  # takım onayı 29.12.2026 (2 rad/s)
+IVME_SINIRI_MM_S2 = 1500  # takım onayı 29.12.2026
+TEKER_YARICAPI_MM = 203  # takım onayı 29.12.2026 (8 inç)
 IZ_GENISLIGI_MM = 800  # VARSAYIM (sol-sağ teker merkezleri arası, mekanikten alınacak)
-ARAC_DURDU_RPM_ESIGI = 20  # VARSAYIM
+ARAC_DURDU_RPM_ESIGI = 0  # takım onayı 29.12.2026. |rpm| <= eşik ise araç durmuş sayılır
 LAZER_MIN_SURE_MS = 1000
 LAZER_MAX_DENEME = 3
 LAZER_MAX_SURE_MS = 3000  # VARSAYIM (üst sınır; KE süreyi bununla kırpar)
 ACIL_DUR_SIFIRLA_KODU = 0xA55A  # yanlışlıkla sıfırlamayı önlemek için sabit kod
 VBAT_UYARI_MV = 48000  # VARSAYIM
 VBAT_KESME_MV = 44500  # VARSAYIM (VESC LVC 44 V'un biraz üstü)
+VBAT_HISTEREZIS_MV = 1000  # VARSAYIM (kesmeden sonra bu kadar yükselmeden sıfırlama kabul edilmez)
+VBAT_OLCUM_UST_MV = 65000  # VARSAYIM (bunun üstü ölçüm hatası sayılır; tam dolu batarya 58,4 V)
+ON_SARJ_SURE_MS = 1000  # GEÇİCİ (takım, 29.12.2026). Tezgâhta ölçülüp değiştirilecek
+KONTAKTOR_SURE_MS = 200  # kontaktörün çekme/bırakma için tanınan süre (GE-07)
+WDI_PERIYOT_MS = 160  # TPS3430 penceresi 113-225 ms
+KUTUP_CIFTI = 15  # VARSAYIM! Motor etiketinden/VESC Tool'dan alınacak; yanlışsa hız yanlış olur
+MOTOR_YON_SOL_ON = 1  # VARSAYIM (1 = düz, 0 = ters)
+MOTOR_YON_SOL_ARKA = 1  # VARSAYIM
+MOTOR_YON_SAG_ON = 0  # VARSAYIM
+MOTOR_YON_SAG_ARKA = 0  # VARSAYIM
+FREN_BIRAKMA_GECIKME_MS = 150  # VARSAYIM (fren açılmadan motor döndürülmez)
+FREN_SIKMA_GECIKME_MS = 200  # VARSAYIM (araç durduktan sonra)
+VESC_CEVAP_ZAMAN_ASIMI_MS = 500  # VARSAYIM (5 cevapsız telemetri isteği)
+STEP_TUR_DARBE = 3200  # 1/16 mikroadım
+TARET_DISLI_ORANI = 1  # VARSAYIM (mekanikten alınacak)
+TARET_HIZ_SINIRI_CDEG_S = 3000  # VARSAYIM
+TARET_EV_HIZI_CDEG_S = 500  # VARSAYIM
+TARET_EV_MAX_CDEG = 36000  # VARSAYIM (ev sensörü bu açı içinde bulunmazsa hata)
+TARET_YATAY_SINIR_CDEG = 17000  # VARSAYIM (kablo sarılması, +/-)
+TARET_DIKEY_SINIR_CDEG = 4500  # VARSAYIM (+/-)
+SERVO_SINIR_CDEG = 4500  # VARSAYIM (+/-; 1000-2000 us)
+SERVO_HIZ_CDEG_S = 9000  # VARSAYIM
+DEVRILME_SINIR_DERECE = 45  # gereksinim KE-18
+CARPMA_SINIR_MG = 4000  # VARSAYIM
+SICAKLIK_UYARI_C = 70  # VARSAYIM
+SU_ESIGI_MV = 2000  # VARSAYIM (kuru ~3300 mV, ıslanınca düşer)
+SONT_MIKROOHM = 500  # VARSAYIM (PDB'deki INA238 şöntü, Enes'ten alınacak)
 HAT_YKI_T3_PORT_T3 = 47000  # portlar VARSAYIM
 HAT_YKI_T3_PORT_YKI = 47001  # portlar VARSAYIM
-HAT_YKI_GE_PORT_GE = 47002  # port VARSAYIM
 HAT_T3_KE_BAUD = 230400
 HAT_KE_GE_BAUD = 115200  # baud VARSAYIM
 
@@ -148,6 +174,25 @@ class OlayKod(IntEnum):
     TARET_RED_LAZER_KILIDI = 5
     SURUS_RED_LAZER_KILIDI = 6
     PAKET_REDDEDILDI = 7  # deger = mesaj tipi (sayaç zaten telemetride; bu yalnızca ilk red için)
+    DURUM_DEGISTI = 8  # deger = yeni durum (sistem_durumu veya guvenlik_durumu, kaynağa göre)
+    ACIL_DUR_GIRILDI = 9  # deger = acil_dur_nedeni bitleri
+    SIFIRLAMA_REDDEDILDI = 10  # deger = engel olan acil_dur_nedeni bitleri
+    KOMUT_REDDEDILDI = 11  # deger = mesaj tipi (durum izin vermiyor)
+    VBAT_UYARI = 12  # deger = mV
+    KONTAKTOR_YAPISIK = 13
+    KONTAKTOR_CEKMEDI = 14
+    VBAT_OLCUM_HATASI = 15  # deger = mV
+    VESC_CEVAP_YOK = 16  # deger = motor
+    VESC_HATA_KODU = 17  # deger = motor * 256 + mc_fault_code
+    I2C_CIHAZ_YOK = 18  # deger = I2C adresi
+    I2C_HAT_KURTARILDI = 19
+    DEVRILME = 20  # deger = açı (derece)
+    CARPMA = 21  # deger = ivme (mg)
+    SU_ALGILANDI = 22  # deger = mV
+    SICAKLIK_YUKSEK = 23  # deger = 0,1 C
+    TARET_EV_YOK = 24  # konum komutu eve gitmeden geldi (deger = eksen)
+    TARET_EV_BULUNAMADI = 25  # deger = eksen
+    ACILIS_RESET_NEDENI = 26  # deger = esp_reset_reason()
 
 
 class Motor(IntEnum):
@@ -190,10 +235,11 @@ class YukBayraklari(IntFlag):
     STOP = 1 << 1  # elle stop lambası (frenlemede ayrıca otomatik yanar)
     IKAZ = 1 << 2
     BUZZER = 1 << 3
-    YEDEK = 1 << 4
+    SINYAL_SAG = 1 << 4  # kontrol ESP IO3
+    SINYAL_SOL = 1 << 5  # kontrol ESP IO13
 
 
-YUK_BAYRAKLARI_MASKE = 0x001F
+YUK_BAYRAKLARI_MASKE = 0x003F
 
 
 class IstasyonButonlari(IntFlag):
@@ -375,7 +421,7 @@ class Heartbeat:
 class Olay:
     """OLAY (0x02): Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kodlar enumlar.olay_kod'da.
 
-    Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay)"""
+    Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay)"""
 
     TIP: ClassVar[int] = 0x02
     AD: ClassVar[str] = "OLAY"
@@ -400,7 +446,7 @@ class Olay:
 class Ping:
     """PING (0x03): Gecikme ölçümü (Wi-Fi/LTE geçiş kararı için). Alan PONG ile aynen geri döner.
 
-    Hatlar: YKI_T3 YKI->T3 (1000), YKI_GE YKI->GE (1000)"""
+    Hatlar: YKI_T3 YKI->T3 (1000)"""
 
     TIP: ClassVar[int] = 0x03
     AD: ClassVar[str] = "PING"
@@ -421,7 +467,7 @@ class Ping:
 class Pong:
     """PONG (0x04): 
 
-    Hatlar: YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay)"""
+    Hatlar: YKI_T3 T3->YKI (olay)"""
 
     TIP: ClassVar[int] = 0x04
     AD: ClassVar[str] = "PONG"
@@ -471,9 +517,9 @@ class YkiSurus:
 
 @dataclass
 class YkiGuvenlik:
-    """YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026).
+    """YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine heartbeat + E-STOP. Yol: YKİ -> T3 -> KE -> GE (karar 25.12.2026). T3 ve KE aynen aktarır, kendileri üretmez. Gelmezse GE ONAY'ı keser.
 
-    Hatlar: YKI_GE YKI->GE (YKI_GE_PERIYOT_MS)"""
+    Hatlar: YKI_T3 YKI->T3 (YKI_GE_PERIYOT_MS), T3_KE T3->KE (YKI_GE_PERIYOT_MS), KE_GE KE->GE (YKI_GE_PERIYOT_MS)"""
 
     TIP: ClassVar[int] = 0x11
     AD: ClassVar[str] = "YKI_GUVENLIK"
@@ -496,7 +542,7 @@ class YkiGuvenlik:
 class AcilDurSifirla:
     """ACIL_DUR_SIFIRLA (0x12): Operatörün elle sıfırlama isteği. Yalnızca E-STOP bırakılmış ve bütün heartbeat'ler geliyorsa kabul edilir.
 
-    Hatlar: YKI_GE YKI->GE (olay), YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay)"""
+    Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay), KE_GE KE->GE (olay)"""
 
     TIP: ClassVar[int] = 0x12
     AD: ClassVar[str] = "ACIL_DUR_SIFIRLA"
@@ -528,7 +574,7 @@ class ModKomut:
 
 @dataclass
 class YukKomut:
-    """YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, yedek çıkış. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
+    """YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, sağ ve sol sinyal lambaları. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
 
     Hatlar: YKI_T3 YKI->T3 (1000), T3_KE T3->KE (1000)"""
 
@@ -585,7 +631,7 @@ class TaretEveGit:
 
 @dataclass
 class LazerKomut:
-    """LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| < ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
+    """LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| <= ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
 
     Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay)"""
 
@@ -668,19 +714,19 @@ class KontrolDurum:
     arac_hareketli: int = 0  # 1 = herhangi bir |rpm| eşik üstünde
     fren_istek: int = 0
     lazer_acik: int = 0
-    hata_kodu: int = 0
+    hata_kodu: int = 0  # KE'nin kendi acil durdurma nedenleri (acil_dur_nedeni bitleri). 0 değilse GE ACIL_DUR'a geçer
 
 
 @dataclass
 class GuvenlikDurum:
-    """GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür).
+    """GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir (GE'nin ağ bağlantısı yok).
 
-    Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100), YKI_GE GE->YKI (100)"""
+    Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100)"""
 
     TIP: ClassVar[int] = 0x31
     AD: ClassVar[str] = "GUVENLIK_DURUM"
-    VERI_BOYU: ClassVar[int] = 16
-    _BICIM: ClassVar[str] = "<BHBBBBBHHbBH"
+    VERI_BOYU: ClassVar[int] = 15
+    _BICIM: ClassVar[str] = "<BHBBBBBHHBH"
     _ALANLAR: ClassVar[tuple] = (
         ("durum", "u8", frozenset({0, 1, 2, 3, 4, 5}), None),
         ("neden", "u16", None, ACIL_DUR_NEDENI_MASKE),
@@ -691,7 +737,6 @@ class GuvenlikDurum:
         ("estop_basili", "u8", None, None),
         ("vbat_mv", "u16", None, None),
         ("yki_son_ms", "u16", None, None),
-        ("wifi_rssi", "i8", None, None),
         ("reset_nedeni", "u8", None, None),
         ("reddedilen_paket", "u16", None, None),
     )
@@ -705,7 +750,6 @@ class GuvenlikDurum:
     estop_basili: int = 0  # ESTOP_DURUM, 1 = basılı veya kablo kopuk
     vbat_mv: int = 0  # [mV]
     yki_son_ms: int = 0  # [ms] son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç)
-    wifi_rssi: int = 0  # [dBm]
     reset_nedeni: int = 0  # esp_reset_reason() değeri
     reddedilen_paket: int = 0  # GE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar)
 

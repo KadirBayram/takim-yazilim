@@ -1,16 +1,16 @@
 // OTOMATİK ÜRETİLDİ. ELLE DÜZENLEMEYİN.
-// Kaynak: protokol/mesajlar.yaml (surum 0.2)
+// Kaynak: protokol/mesajlar.yaml (surum 0.3)
 // Üretici: protokol/uretici/uret.py
 /* eslint-disable */
 
 // ---------------------------------------------------------------------------
 // Sabitler
 // ---------------------------------------------------------------------------
-export const PROTOKOL_SURUM = 2; // "surum" 0.2. surum her artınca bu da artar
+export const PROTOKOL_SURUM = 3; // "surum" 0.3. surum her artınca bu da artar
 export const YKI_SURUS_PERIYOT_MS = 50; // VARSAYIM
 export const YKI_T3_ZAMAN_ASIMI_MS = 500; // VARSAYIM
 export const YKI_GE_PERIYOT_MS = 50; // VARSAYIM
-export const YKI_GE_ZAMAN_ASIMI_MS = 1000; // VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı)
+export const YKI_GE_ZAMAN_ASIMI_MS = 1000; // VARSAYIM (GE'de YKI_GUVENLIK zaman aşımı; Wi-Fi/LTE geçişinden uzun olmalı)
 export const TARET_PERIYOT_MS = 50; // VARSAYIM
 export const T3_KE_HEARTBEAT_MS = 200; // KARAR (15.10.2026)
 export const T3_KE_ZAMAN_ASIMI_MS = 600; // VARSAYIM (3 heartbeat)
@@ -18,21 +18,47 @@ export const KE_GE_PERIYOT_MS = 50; // VARSAYIM
 export const KE_GE_ZAMAN_ASIMI_MS = 300; // VARSAYIM
 export const VESC_KOMUT_PERIYOT_MS = 20; // VARSAYIM
 export const GE_DONGU_MS = 10; // öneri
-export const HIZ_SINIRI_MM_S = 3000; // VARSAYIM (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
-export const ACISAL_HIZ_SINIRI_MRAD_S = 2000; // VARSAYIM
-export const IVME_SINIRI_MM_S2 = 1500; // VARSAYIM
-export const TEKER_YARICAPI_MM = 203; // VARSAYIM (16" teker)
+export const HIZ_SINIRI_MM_S = 3000; // takım onayı 29.12.2026 (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır
+export const ACISAL_HIZ_SINIRI_MRAD_S = 2000; // takım onayı 29.12.2026 (2 rad/s)
+export const IVME_SINIRI_MM_S2 = 1500; // takım onayı 29.12.2026
+export const TEKER_YARICAPI_MM = 203; // takım onayı 29.12.2026 (8 inç)
 export const IZ_GENISLIGI_MM = 800; // VARSAYIM (sol-sağ teker merkezleri arası, mekanikten alınacak)
-export const ARAC_DURDU_RPM_ESIGI = 20; // VARSAYIM
+export const ARAC_DURDU_RPM_ESIGI = 0; // takım onayı 29.12.2026. |rpm| <= eşik ise araç durmuş sayılır
 export const LAZER_MIN_SURE_MS = 1000;
 export const LAZER_MAX_DENEME = 3;
 export const LAZER_MAX_SURE_MS = 3000; // VARSAYIM (üst sınır; KE süreyi bununla kırpar)
 export const ACIL_DUR_SIFIRLA_KODU = 0xA55A; // yanlışlıkla sıfırlamayı önlemek için sabit kod
 export const VBAT_UYARI_MV = 48000; // VARSAYIM
 export const VBAT_KESME_MV = 44500; // VARSAYIM (VESC LVC 44 V'un biraz üstü)
+export const VBAT_HISTEREZIS_MV = 1000; // VARSAYIM (kesmeden sonra bu kadar yükselmeden sıfırlama kabul edilmez)
+export const VBAT_OLCUM_UST_MV = 65000; // VARSAYIM (bunun üstü ölçüm hatası sayılır; tam dolu batarya 58,4 V)
+export const ON_SARJ_SURE_MS = 1000; // GEÇİCİ (takım, 29.12.2026). Tezgâhta ölçülüp değiştirilecek
+export const KONTAKTOR_SURE_MS = 200; // kontaktörün çekme/bırakma için tanınan süre (GE-07)
+export const WDI_PERIYOT_MS = 160; // TPS3430 penceresi 113-225 ms
+export const KUTUP_CIFTI = 15; // VARSAYIM! Motor etiketinden/VESC Tool'dan alınacak; yanlışsa hız yanlış olur
+export const MOTOR_YON_SOL_ON = 1; // VARSAYIM (1 = düz, 0 = ters)
+export const MOTOR_YON_SOL_ARKA = 1; // VARSAYIM
+export const MOTOR_YON_SAG_ON = 0; // VARSAYIM
+export const MOTOR_YON_SAG_ARKA = 0; // VARSAYIM
+export const FREN_BIRAKMA_GECIKME_MS = 150; // VARSAYIM (fren açılmadan motor döndürülmez)
+export const FREN_SIKMA_GECIKME_MS = 200; // VARSAYIM (araç durduktan sonra)
+export const VESC_CEVAP_ZAMAN_ASIMI_MS = 500; // VARSAYIM (5 cevapsız telemetri isteği)
+export const STEP_TUR_DARBE = 3200; // 1/16 mikroadım
+export const TARET_DISLI_ORANI = 1; // VARSAYIM (mekanikten alınacak)
+export const TARET_HIZ_SINIRI_CDEG_S = 3000; // VARSAYIM
+export const TARET_EV_HIZI_CDEG_S = 500; // VARSAYIM
+export const TARET_EV_MAX_CDEG = 36000; // VARSAYIM (ev sensörü bu açı içinde bulunmazsa hata)
+export const TARET_YATAY_SINIR_CDEG = 17000; // VARSAYIM (kablo sarılması, +/-)
+export const TARET_DIKEY_SINIR_CDEG = 4500; // VARSAYIM (+/-)
+export const SERVO_SINIR_CDEG = 4500; // VARSAYIM (+/-; 1000-2000 us)
+export const SERVO_HIZ_CDEG_S = 9000; // VARSAYIM
+export const DEVRILME_SINIR_DERECE = 45; // gereksinim KE-18
+export const CARPMA_SINIR_MG = 4000; // VARSAYIM
+export const SICAKLIK_UYARI_C = 70; // VARSAYIM
+export const SU_ESIGI_MV = 2000; // VARSAYIM (kuru ~3300 mV, ıslanınca düşer)
+export const SONT_MIKROOHM = 500; // VARSAYIM (PDB'deki INA238 şöntü, Enes'ten alınacak)
 export const HAT_YKI_T3_PORT_T3 = 47000; // portlar VARSAYIM
 export const HAT_YKI_T3_PORT_YKI = 47001; // portlar VARSAYIM
-export const HAT_YKI_GE_PORT_GE = 47002; // port VARSAYIM
 export const HAT_T3_KE_BAUD = 230400;
 export const HAT_KE_GE_BAUD = 115200; // baud VARSAYIM
 
@@ -132,6 +158,25 @@ export const OlayKod = {
   TARET_RED_LAZER_KILIDI: 5,
   SURUS_RED_LAZER_KILIDI: 6,
   PAKET_REDDEDILDI: 7, // deger = mesaj tipi (sayaç zaten telemetride; bu yalnızca ilk red için)
+  DURUM_DEGISTI: 8, // deger = yeni durum (sistem_durumu veya guvenlik_durumu, kaynağa göre)
+  ACIL_DUR_GIRILDI: 9, // deger = acil_dur_nedeni bitleri
+  SIFIRLAMA_REDDEDILDI: 10, // deger = engel olan acil_dur_nedeni bitleri
+  KOMUT_REDDEDILDI: 11, // deger = mesaj tipi (durum izin vermiyor)
+  VBAT_UYARI: 12, // deger = mV
+  KONTAKTOR_YAPISIK: 13,
+  KONTAKTOR_CEKMEDI: 14,
+  VBAT_OLCUM_HATASI: 15, // deger = mV
+  VESC_CEVAP_YOK: 16, // deger = motor
+  VESC_HATA_KODU: 17, // deger = motor * 256 + mc_fault_code
+  I2C_CIHAZ_YOK: 18, // deger = I2C adresi
+  I2C_HAT_KURTARILDI: 19,
+  DEVRILME: 20, // deger = açı (derece)
+  CARPMA: 21, // deger = ivme (mg)
+  SU_ALGILANDI: 22, // deger = mV
+  SICAKLIK_YUKSEK: 23, // deger = 0,1 C
+  TARET_EV_YOK: 24, // konum komutu eve gitmeden geldi (deger = eksen)
+  TARET_EV_BULUNAMADI: 25, // deger = eksen
+  ACILIS_RESET_NEDENI: 26, // deger = esp_reset_reason()
 } as const;
 export type OlayKod = (typeof OlayKod)[keyof typeof OlayKod];
 
@@ -171,9 +216,10 @@ export const YukBayraklari = {
   STOP: 0x0002, // elle stop lambası (frenlemede ayrıca otomatik yanar)
   IKAZ: 0x0004,
   BUZZER: 0x0008,
-  YEDEK: 0x0010,
+  SINYAL_SAG: 0x0010, // kontrol ESP IO3
+  SINYAL_SOL: 0x0020, // kontrol ESP IO13
 } as const;
-export const YUK_BAYRAKLARI_MASKE = 0x001f;
+export const YUK_BAYRAKLARI_MASKE = 0x003f;
 
 // istasyon_butonlari: u16 (istasyon pin haritası: docs/donanim.md, sayılar VARSAYIM)
 export const IstasyonButonlari = {
@@ -211,7 +257,7 @@ export interface Heartbeat {
 }
 
 /** OLAY (0x02): Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kodlar enumlar.olay_kod'da.
- *  Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay) */
+ *  Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay) */
 export interface Olay {
   kaynak: Dugum; // enum dugum
   seviye: OlaySeviye; // enum olay_seviye
@@ -221,7 +267,7 @@ export interface Olay {
 }
 
 /** PING (0x03): Gecikme ölçümü (Wi-Fi/LTE geçiş kararı için). Alan PONG ile aynen geri döner.
- *  Hatlar: YKI_T3 YKI->T3 (1000), YKI_GE YKI->GE (1000) */
+ *  Hatlar: YKI_T3 YKI->T3 (1000) */
 export interface Ping {
   protokol_surum: number;
   yki_zaman_ms: number;
@@ -229,7 +275,7 @@ export interface Ping {
 }
 
 /** PONG (0x04): 
- *  Hatlar: YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay) */
+ *  Hatlar: YKI_T3 T3->YKI (olay) */
 export interface Pong {
   protokol_surum: number; // cevaplayanın kendi PROTOKOL_SURUM'u (PING'den kopyalanmaz)
   yki_zaman_ms: number; // PING'den aynen kopyalanır
@@ -249,8 +295,8 @@ export interface YkiSurus {
   yki_zaman_ms: number;
 }
 
-/** YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026).
- *  Hatlar: YKI_GE YKI->GE (YKI_GE_PERIYOT_MS) */
+/** YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine heartbeat + E-STOP. Yol: YKİ -> T3 -> KE -> GE (karar 25.12.2026). T3 ve KE aynen aktarır, kendileri üretmez. Gelmezse GE ONAY'ı keser.
+ *  Hatlar: YKI_T3 YKI->T3 (YKI_GE_PERIYOT_MS), T3_KE T3->KE (YKI_GE_PERIYOT_MS), KE_GE KE->GE (YKI_GE_PERIYOT_MS) */
 export interface YkiGuvenlik {
   acil_dur: number; // 1 = istasyon E-STOP basılı veya istasyon USB kopuk
   neden: number; // bit alanı acil_dur_nedeni
@@ -259,7 +305,7 @@ export interface YkiGuvenlik {
 }
 
 /** ACIL_DUR_SIFIRLA (0x12): Operatörün elle sıfırlama isteği. Yalnızca E-STOP bırakılmış ve bütün heartbeat'ler geliyorsa kabul edilir.
- *  Hatlar: YKI_GE YKI->GE (olay), YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay) */
+ *  Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay), KE_GE KE->GE (olay) */
 export interface AcilDurSifirla {
   kod: number; // ACIL_DUR_SIFIRLA_KODU olmalı
 }
@@ -270,7 +316,7 @@ export interface ModKomut {
   istek: ModIstek; // enum mod_istek
 }
 
-/** YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, yedek çıkış. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
+/** YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, sağ ve sol sinyal lambaları. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
  *  Hatlar: YKI_T3 YKI->T3 (1000), T3_KE T3->KE (1000) */
 export interface YukKomut {
   yukler: number; // bit alanı yuk_bayraklari
@@ -291,7 +337,7 @@ export interface TaretEveGit {
   eksen_maskesi: number; // bit0 yatay, bit1 dikey
 }
 
-/** LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| < ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
+/** LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| <= ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
  *  Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay) */
 export interface LazerKomut {
   adim: LazerAdim; // enum lazer_adim
@@ -322,11 +368,11 @@ export interface KontrolDurum {
   arac_hareketli: number; // 1 = herhangi bir |rpm| eşik üstünde
   fren_istek: number;
   lazer_acik: number;
-  hata_kodu: number;
+  hata_kodu: number; // KE'nin kendi acil durdurma nedenleri (acil_dur_nedeni bitleri). 0 değilse GE ACIL_DUR'a geçer
 }
 
-/** GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür).
- *  Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100), YKI_GE GE->YKI (100) */
+/** GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir (GE'nin ağ bağlantısı yok).
+ *  Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100) */
 export interface GuvenlikDurum {
   durum: GuvenlikDurumu; // enum guvenlik_durumu
   neden: number; // bit alanı acil_dur_nedeni
@@ -337,7 +383,6 @@ export interface GuvenlikDurum {
   estop_basili: number; // ESTOP_DURUM, 1 = basılı veya kablo kopuk
   vbat_mv: number; // [mV]
   yki_son_ms: number; // [ms] son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç)
-  wifi_rssi: number; // [dBm]
   reset_nedeni: number; // esp_reset_reason() değeri
   reddedilen_paket: number; // GE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar)
 }
@@ -614,7 +659,7 @@ export const MESAJ_TANIMLARI: Record<MesajAdi, MesajTanimi> = {
   },
   GUVENLIK_DURUM: {
     tip: 0x31,
-    veriBoyu: 16,
+    veriBoyu: 15,
     alanlar: [
       { ad: 'durum', tip: 'u8', enumDegerleri: [0, 1, 2, 3, 4, 5] },
       { ad: 'neden', tip: 'u16', bitMaskesi: ACIL_DUR_NEDENI_MASKE },
@@ -625,7 +670,6 @@ export const MESAJ_TANIMLARI: Record<MesajAdi, MesajTanimi> = {
       { ad: 'estop_basili', tip: 'u8' },
       { ad: 'vbat_mv', tip: 'u16' },
       { ad: 'yki_son_ms', tip: 'u16' },
-      { ad: 'wifi_rssi', tip: 'i8' },
       { ad: 'reset_nedeni', tip: 'u8' },
       { ad: 'reddedilen_paket', tip: 'u16' },
     ],

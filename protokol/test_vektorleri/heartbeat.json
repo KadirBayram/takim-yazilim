@@ -3,11 +3,11 @@
   "tip": 1,
   "sira": 256,
   "alanlar": {
-    "protokol_surum": 2,
+    "protokol_surum": 3,
     "kaynak": 3,
     "durum": 3,
     "calisma_suresi_ms": 364684419
   },
-  "cerceve_hex": "0100010200030383a4bc15bd76",
-  "cobs_hex": "020103010209030383a4bc15bd7600"
+  "cerceve_hex": "0100010300030383a4bc156e31",
+  "cobs_hex": "020103010309030383a4bc156e3100"
 }

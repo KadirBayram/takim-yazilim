@@ -1,5 +1,5 @@
 /* OTOMATİK ÜRETİLDİ. ELLE DÜZENLEMEYİN.
- * Kaynak: protokol/mesajlar.yaml (surum 0.2)
+ * Kaynak: protokol/mesajlar.yaml (surum 0.3)
  * Üretici: protokol/uretici/uret.py
  * Değişiklik gerekiyorsa yaml'ı düzenleyip üreticiyi yeniden çalıştırın. */
 #ifndef IKA_MESAJLAR_H
@@ -18,11 +18,11 @@ extern "C" {
 /* ---------------------------------------------------------------------------
  * Sabitler
  * ------------------------------------------------------------------------- */
-#define IKA_PROTOKOL_SURUM 2 /* "surum" 0.2. surum her artınca bu da artar */
+#define IKA_PROTOKOL_SURUM 3 /* "surum" 0.3. surum her artınca bu da artar */
 #define IKA_YKI_SURUS_PERIYOT_MS 50 /* VARSAYIM */
 #define IKA_YKI_T3_ZAMAN_ASIMI_MS 500 /* VARSAYIM */
 #define IKA_YKI_GE_PERIYOT_MS 50 /* VARSAYIM */
-#define IKA_YKI_GE_ZAMAN_ASIMI_MS 1000 /* VARSAYIM (Wi-Fi/LTE geçişinden uzun olmalı) */
+#define IKA_YKI_GE_ZAMAN_ASIMI_MS 1000 /* VARSAYIM (GE'de YKI_GUVENLIK zaman aşımı; Wi-Fi/LTE geçişinden uzun olmalı) */
 #define IKA_TARET_PERIYOT_MS 50 /* VARSAYIM */
 #define IKA_T3_KE_HEARTBEAT_MS 200 /* KARAR (15.10.2026) */
 #define IKA_T3_KE_ZAMAN_ASIMI_MS 600 /* VARSAYIM (3 heartbeat) */
@@ -30,21 +30,47 @@ extern "C" {
 #define IKA_KE_GE_ZAMAN_ASIMI_MS 300 /* VARSAYIM */
 #define IKA_VESC_KOMUT_PERIYOT_MS 20 /* VARSAYIM */
 #define IKA_GE_DONGU_MS 10 /* öneri */
-#define IKA_HIZ_SINIRI_MM_S 3000 /* VARSAYIM (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır */
-#define IKA_ACISAL_HIZ_SINIRI_MRAD_S 2000 /* VARSAYIM */
-#define IKA_IVME_SINIRI_MM_S2 1500 /* VARSAYIM */
-#define IKA_TEKER_YARICAPI_MM 203 /* VARSAYIM (16" teker) */
+#define IKA_HIZ_SINIRI_MM_S 3000 /* takım onayı 29.12.2026 (~11 km/h motor hızına göre). Kontrol ESP'de sabit üst sınır */
+#define IKA_ACISAL_HIZ_SINIRI_MRAD_S 2000 /* takım onayı 29.12.2026 (2 rad/s) */
+#define IKA_IVME_SINIRI_MM_S2 1500 /* takım onayı 29.12.2026 */
+#define IKA_TEKER_YARICAPI_MM 203 /* takım onayı 29.12.2026 (8 inç) */
 #define IKA_IZ_GENISLIGI_MM 800 /* VARSAYIM (sol-sağ teker merkezleri arası, mekanikten alınacak) */
-#define IKA_ARAC_DURDU_RPM_ESIGI 20 /* VARSAYIM */
+#define IKA_ARAC_DURDU_RPM_ESIGI 0 /* takım onayı 29.12.2026. |rpm| <= eşik ise araç durmuş sayılır */
 #define IKA_LAZER_MIN_SURE_MS 1000
 #define IKA_LAZER_MAX_DENEME 3
 #define IKA_LAZER_MAX_SURE_MS 3000 /* VARSAYIM (üst sınır; KE süreyi bununla kırpar) */
 #define IKA_ACIL_DUR_SIFIRLA_KODU 0xA55A /* yanlışlıkla sıfırlamayı önlemek için sabit kod */
 #define IKA_VBAT_UYARI_MV 48000 /* VARSAYIM */
 #define IKA_VBAT_KESME_MV 44500 /* VARSAYIM (VESC LVC 44 V'un biraz üstü) */
+#define IKA_VBAT_HISTEREZIS_MV 1000 /* VARSAYIM (kesmeden sonra bu kadar yükselmeden sıfırlama kabul edilmez) */
+#define IKA_VBAT_OLCUM_UST_MV 65000 /* VARSAYIM (bunun üstü ölçüm hatası sayılır; tam dolu batarya 58,4 V) */
+#define IKA_ON_SARJ_SURE_MS 1000 /* GEÇİCİ (takım, 29.12.2026). Tezgâhta ölçülüp değiştirilecek */
+#define IKA_KONTAKTOR_SURE_MS 200 /* kontaktörün çekme/bırakma için tanınan süre (GE-07) */
+#define IKA_WDI_PERIYOT_MS 160 /* TPS3430 penceresi 113-225 ms */
+#define IKA_KUTUP_CIFTI 15 /* VARSAYIM! Motor etiketinden/VESC Tool'dan alınacak; yanlışsa hız yanlış olur */
+#define IKA_MOTOR_YON_SOL_ON 1 /* VARSAYIM (1 = düz, 0 = ters) */
+#define IKA_MOTOR_YON_SOL_ARKA 1 /* VARSAYIM */
+#define IKA_MOTOR_YON_SAG_ON 0 /* VARSAYIM */
+#define IKA_MOTOR_YON_SAG_ARKA 0 /* VARSAYIM */
+#define IKA_FREN_BIRAKMA_GECIKME_MS 150 /* VARSAYIM (fren açılmadan motor döndürülmez) */
+#define IKA_FREN_SIKMA_GECIKME_MS 200 /* VARSAYIM (araç durduktan sonra) */
+#define IKA_VESC_CEVAP_ZAMAN_ASIMI_MS 500 /* VARSAYIM (5 cevapsız telemetri isteği) */
+#define IKA_STEP_TUR_DARBE 3200 /* 1/16 mikroadım */
+#define IKA_TARET_DISLI_ORANI 1 /* VARSAYIM (mekanikten alınacak) */
+#define IKA_TARET_HIZ_SINIRI_CDEG_S 3000 /* VARSAYIM */
+#define IKA_TARET_EV_HIZI_CDEG_S 500 /* VARSAYIM */
+#define IKA_TARET_EV_MAX_CDEG 36000 /* VARSAYIM (ev sensörü bu açı içinde bulunmazsa hata) */
+#define IKA_TARET_YATAY_SINIR_CDEG 17000 /* VARSAYIM (kablo sarılması, +/-) */
+#define IKA_TARET_DIKEY_SINIR_CDEG 4500 /* VARSAYIM (+/-) */
+#define IKA_SERVO_SINIR_CDEG 4500 /* VARSAYIM (+/-; 1000-2000 us) */
+#define IKA_SERVO_HIZ_CDEG_S 9000 /* VARSAYIM */
+#define IKA_DEVRILME_SINIR_DERECE 45 /* gereksinim KE-18 */
+#define IKA_CARPMA_SINIR_MG 4000 /* VARSAYIM */
+#define IKA_SICAKLIK_UYARI_C 70 /* VARSAYIM */
+#define IKA_SU_ESIGI_MV 2000 /* VARSAYIM (kuru ~3300 mV, ıslanınca düşer) */
+#define IKA_SONT_MIKROOHM 500 /* VARSAYIM (PDB'deki INA238 şöntü, Enes'ten alınacak) */
 #define IKA_HAT_YKI_T3_PORT_T3 47000 /* portlar VARSAYIM */
 #define IKA_HAT_YKI_T3_PORT_YKI 47001 /* portlar VARSAYIM */
-#define IKA_HAT_YKI_GE_PORT_GE 47002 /* port VARSAYIM */
 #define IKA_HAT_T3_KE_BAUD 230400
 #define IKA_HAT_KE_GE_BAUD 115200 /* baud VARSAYIM */
 
@@ -253,6 +279,25 @@ typedef enum {
     IKA_OLAY_KOD_TARET_RED_LAZER_KILIDI = 5,
     IKA_OLAY_KOD_SURUS_RED_LAZER_KILIDI = 6,
     IKA_OLAY_KOD_PAKET_REDDEDILDI = 7, /* deger = mesaj tipi (sayaç zaten telemetride; bu yalnızca ilk red için) */
+    IKA_OLAY_KOD_DURUM_DEGISTI = 8, /* deger = yeni durum (sistem_durumu veya guvenlik_durumu, kaynağa göre) */
+    IKA_OLAY_KOD_ACIL_DUR_GIRILDI = 9, /* deger = acil_dur_nedeni bitleri */
+    IKA_OLAY_KOD_SIFIRLAMA_REDDEDILDI = 10, /* deger = engel olan acil_dur_nedeni bitleri */
+    IKA_OLAY_KOD_KOMUT_REDDEDILDI = 11, /* deger = mesaj tipi (durum izin vermiyor) */
+    IKA_OLAY_KOD_VBAT_UYARI = 12, /* deger = mV */
+    IKA_OLAY_KOD_KONTAKTOR_YAPISIK = 13,
+    IKA_OLAY_KOD_KONTAKTOR_CEKMEDI = 14,
+    IKA_OLAY_KOD_VBAT_OLCUM_HATASI = 15, /* deger = mV */
+    IKA_OLAY_KOD_VESC_CEVAP_YOK = 16, /* deger = motor */
+    IKA_OLAY_KOD_VESC_HATA_KODU = 17, /* deger = motor * 256 + mc_fault_code */
+    IKA_OLAY_KOD_I2C_CIHAZ_YOK = 18, /* deger = I2C adresi */
+    IKA_OLAY_KOD_I2C_HAT_KURTARILDI = 19,
+    IKA_OLAY_KOD_DEVRILME = 20, /* deger = açı (derece) */
+    IKA_OLAY_KOD_CARPMA = 21, /* deger = ivme (mg) */
+    IKA_OLAY_KOD_SU_ALGILANDI = 22, /* deger = mV */
+    IKA_OLAY_KOD_SICAKLIK_YUKSEK = 23, /* deger = 0,1 C */
+    IKA_OLAY_KOD_TARET_EV_YOK = 24, /* konum komutu eve gitmeden geldi (deger = eksen) */
+    IKA_OLAY_KOD_TARET_EV_BULUNAMADI = 25, /* deger = eksen */
+    IKA_OLAY_KOD_ACILIS_RESET_NEDENI = 26, /* deger = esp_reset_reason() */
 } ika_olay_kod_t;
 static inline bool ika_olay_kod_gecerli(uint8_t deger)
 {
@@ -265,6 +310,25 @@ static inline bool ika_olay_kod_gecerli(uint8_t deger)
     case 5:
     case 6:
     case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
         return true;
     default:
         return false;
@@ -315,8 +379,9 @@ static inline bool ika_motor_gecerli(uint8_t deger)
 #define IKA_YUK_BAYRAKLARI_STOP (1u << 1) /* elle stop lambası (frenlemede ayrıca otomatik yanar) */
 #define IKA_YUK_BAYRAKLARI_IKAZ (1u << 2)
 #define IKA_YUK_BAYRAKLARI_BUZZER (1u << 3)
-#define IKA_YUK_BAYRAKLARI_YEDEK (1u << 4)
-#define IKA_YUK_BAYRAKLARI_MASKE 0x001Fu
+#define IKA_YUK_BAYRAKLARI_SINYAL_SAG (1u << 4) /* kontrol ESP IO3 */
+#define IKA_YUK_BAYRAKLARI_SINYAL_SOL (1u << 5) /* kontrol ESP IO13 */
+#define IKA_YUK_BAYRAKLARI_MASKE 0x003Fu
 
 /* istasyon_butonlari: u16 (istasyon pin haritası: docs/donanim.md, sayılar VARSAYIM) */
 #define IKA_ISTASYON_BUTONLARI_BTN1 (1u << 0)
@@ -466,7 +531,7 @@ static inline ika_coz_sonuc_t ika_heartbeat_coz(const uint8_t *paket, size_t boy
 }
 
 /* OLAY (0x02): Hata/uyarı/bilgi olayı. Kayıt (ORT-07) ve arayüzdeki olay listesi için. Kodlar enumlar.olay_kod'da.
- * Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay) */
+ * Hatlar: T3_KE KE->T3 (olay), KE_GE GE->KE (olay), YKI_T3 T3->YKI (olay) */
 #define IKA_OLAY_TIP 0x02
 #define IKA_OLAY_VERI_BOYU 12
 typedef struct {
@@ -515,7 +580,7 @@ static inline ika_coz_sonuc_t ika_olay_coz(const uint8_t *paket, size_t boy, uin
 }
 
 /* PING (0x03): Gecikme ölçümü (Wi-Fi/LTE geçiş kararı için). Alan PONG ile aynen geri döner.
- * Hatlar: YKI_T3 YKI->T3 (1000), YKI_GE YKI->GE (1000) */
+ * Hatlar: YKI_T3 YKI->T3 (1000) */
 #define IKA_PING_TIP 0x03
 #define IKA_PING_VERI_BOYU 7
 typedef struct {
@@ -554,7 +619,7 @@ static inline ika_coz_sonuc_t ika_ping_coz(const uint8_t *paket, size_t boy, uin
 }
 
 /* PONG (0x04): 
- * Hatlar: YKI_T3 T3->YKI (olay), YKI_GE GE->YKI (olay) */
+ * Hatlar: YKI_T3 T3->YKI (olay) */
 #define IKA_PONG_TIP 0x04
 #define IKA_PONG_VERI_BOYU 8
 typedef struct {
@@ -655,8 +720,8 @@ static inline ika_coz_sonuc_t ika_yki_surus_coz(const uint8_t *paket, size_t boy
     return IKA_COZ_TAMAM;
 }
 
-/* YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine doğrudan heartbeat + E-STOP. Gelmezse GE ONAY'ı keser (karar 07.12.2026).
- * Hatlar: YKI_GE YKI->GE (YKI_GE_PERIYOT_MS) */
+/* YKI_GUVENLIK (0x11): YKİ'den güvenlik ESP'sine heartbeat + E-STOP. Yol: YKİ -> T3 -> KE -> GE (karar 25.12.2026). T3 ve KE aynen aktarır, kendileri üretmez. Gelmezse GE ONAY'ı keser.
+ * Hatlar: YKI_T3 YKI->T3 (YKI_GE_PERIYOT_MS), T3_KE T3->KE (YKI_GE_PERIYOT_MS), KE_GE KE->GE (YKI_GE_PERIYOT_MS) */
 #define IKA_YKI_GUVENLIK_TIP 0x11
 #define IKA_YKI_GUVENLIK_VERI_BOYU 8
 typedef struct {
@@ -701,7 +766,7 @@ static inline ika_coz_sonuc_t ika_yki_guvenlik_coz(const uint8_t *paket, size_t 
 }
 
 /* ACIL_DUR_SIFIRLA (0x12): Operatörün elle sıfırlama isteği. Yalnızca E-STOP bırakılmış ve bütün heartbeat'ler geliyorsa kabul edilir.
- * Hatlar: YKI_GE YKI->GE (olay), YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay) */
+ * Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay), KE_GE KE->GE (olay) */
 #define IKA_ACIL_DUR_SIFIRLA_TIP 0x12
 #define IKA_ACIL_DUR_SIFIRLA_VERI_BOYU 2
 typedef struct {
@@ -760,7 +825,7 @@ static inline ika_coz_sonuc_t ika_mod_komut_coz(const uint8_t *paket, size_t boy
     return IKA_COZ_TAMAM;
 }
 
-/* YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, yedek çıkış. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
+/* YUK_KOMUT (0x14): Far, stop, ikaz, buzzer, sağ ve sol sinyal lambaları. Lazer ayrı mesajdadır. Kayıp ihtimaline karşı 1 s'de bir tekrar edilir.
  * Hatlar: YKI_T3 YKI->T3 (1000), T3_KE T3->KE (1000) */
 #define IKA_YUK_KOMUT_TIP 0x14
 #define IKA_YUK_KOMUT_VERI_BOYU 1
@@ -865,7 +930,7 @@ static inline ika_coz_sonuc_t ika_taret_eve_git_coz(const uint8_t *paket, size_t
     return IKA_COZ_TAMAM;
 }
 
-/* LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| < ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
+/* LAZER_KOMUT (0x17): İki adımlı atış. KE yalnızca araç durmuşsa (tüm |rpm| <= ARAC_DURDU_RPM_ESIGI) ATES'i kabul eder.
  * Hatlar: YKI_T3 YKI->T3 (olay), T3_KE T3->KE (olay) */
 #define IKA_LAZER_KOMUT_TIP 0x17
 #define IKA_LAZER_KOMUT_VERI_BOYU 3
@@ -983,7 +1048,7 @@ typedef struct {
     uint8_t arac_hareketli; /* 1 = herhangi bir |rpm| eşik üstünde */
     uint8_t fren_istek;
     uint8_t lazer_acik;
-    uint16_t hata_kodu;
+    uint16_t hata_kodu; /* KE'nin kendi acil durdurma nedenleri (acil_dur_nedeni bitleri). 0 değilse GE ACIL_DUR'a geçer */
 } ika_kontrol_durum_t;
 
 static inline size_t ika_kontrol_durum_paketle(const ika_kontrol_durum_t *m, uint16_t sira, uint8_t *tampon, size_t tampon_boyu)
@@ -1027,10 +1092,10 @@ static inline ika_coz_sonuc_t ika_kontrol_durum_coz(const uint8_t *paket, size_t
     return IKA_COZ_TAMAM;
 }
 
-/* GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir; GE ayrıca YKİ'ye doğrudan da yollar (T3 çökse bile arayüz güvenlik durumunu görür).
- * Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100), YKI_GE GE->YKI (100) */
+/* GUVENLIK_DURUM (0x31): Güvenlik ESP'sinin durumu. GE -> KE heartbeat'idir. KE bunu T3'e, T3 YKİ'ye iletir (GE'nin ağ bağlantısı yok).
+ * Hatlar: KE_GE GE->KE (KE_GE_PERIYOT_MS), T3_KE KE->T3 (100), YKI_T3 T3->YKI (100) */
 #define IKA_GUVENLIK_DURUM_TIP 0x31
-#define IKA_GUVENLIK_DURUM_VERI_BOYU 16
+#define IKA_GUVENLIK_DURUM_VERI_BOYU 15
 typedef struct {
     uint8_t durum; /* enum guvenlik_durumu */
     uint16_t neden; /* bit alanı acil_dur_nedeni */
@@ -1041,7 +1106,6 @@ typedef struct {
     uint8_t estop_basili; /* ESTOP_DURUM, 1 = basılı veya kablo kopuk */
     uint16_t vbat_mv; /* [mV] */
     uint16_t yki_son_ms; /* [ms] son YKI_GUVENLIK paketinden beri geçen süre (65535 = hiç) */
-    int8_t wifi_rssi; /* [dBm] */
     uint8_t reset_nedeni; /* esp_reset_reason() değeri */
     uint16_t reddedilen_paket; /* GE'nin açılıştan beri reddettiği paket sayısı (bütün hatlar) */
 } ika_guvenlik_durum_t;
@@ -1061,7 +1125,6 @@ static inline size_t ika_guvenlik_durum_paketle(const ika_guvenlik_durum_t *m, u
     p = ika_ic_yaz_u8(p, (uint8_t)m->estop_basili);
     p = ika_ic_yaz_u16(p, (uint16_t)m->vbat_mv);
     p = ika_ic_yaz_u16(p, (uint16_t)m->yki_son_ms);
-    p = ika_ic_yaz_u8(p, (uint8_t)m->wifi_rssi);
     p = ika_ic_yaz_u8(p, (uint8_t)m->reset_nedeni);
     p = ika_ic_yaz_u16(p, (uint16_t)m->reddedilen_paket);
     return ika_ic_crc_ekle(tampon, IKA_GUVENLIK_DURUM_VERI_BOYU);
@@ -1093,8 +1156,6 @@ static inline ika_coz_sonuc_t ika_guvenlik_durum_coz(const uint8_t *paket, size_
     p += 2;
     m->yki_son_ms = (uint16_t)ika_ic_oku_u16(p);
     p += 2;
-    m->wifi_rssi = (int8_t)ika_ic_oku_u8(p);
-    p += 1;
     m->reset_nedeni = (uint8_t)ika_ic_oku_u8(p);
     p += 1;
     m->reddedilen_paket = (uint16_t)ika_ic_oku_u16(p);

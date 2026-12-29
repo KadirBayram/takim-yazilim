@@ -1204,7 +1204,7 @@ def c_vektor_uret(p: Protokol, vektorler: dict[str, dict]) -> str:
     s: list[str] = []
     yaz = s.append
     yaz(f"/* {URETILDI_UYARISI}")
-    yaz(" * C test vektörleri. Kaynak: protokol/test_vektorleri/*.json (uret.py ile aynı anda üretilir).")
+    yaz(" * C test vektörleri. Kaynak: protokol/test_vektorleri/ (uret.py ile aynı anda üretilir).")
     yaz(" * Yalnızca firmware/ortak/test/test_protokol.c içinden kullanılır. */")
     yaz("#ifndef IKA_VEKTORLER_H")
     yaz("#define IKA_VEKTORLER_H")

@@ -30,7 +30,6 @@ export function BaglantiKarti(props: { durum: EkranDurumu }) {
         {d.istasyon_usb ? <Rozet renk="iyi">VAR</Rozet> : <Rozet renk="kotu">YOK</Rozet>}
       </Satir>
       <Satir ad="Gecikme (PING)">{d.gecikme_ms} ms</Satir>
-      <Satir ad="Wi-Fi RSSI (GE)">{d.wifi_rssi} dBm</Satir>
     </Kart>
   );
 }

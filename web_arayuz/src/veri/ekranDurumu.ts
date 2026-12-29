@@ -15,7 +15,7 @@ export type MotorOzeti = Pick<
 // GUVENLIK_DURUM'un ekranda gösterilen kısmı. "durum" ekranda guvenlik_durumu adıyla tutulur.
 type GuvenlikOzeti = Pick<
   GuvenlikDurum,
-  'neden' | 'onay' | 'kontaktor_fb' | 'fren_izin' | 'estop_basili' | 'vbat_mv' | 'wifi_rssi'
+  'neden' | 'onay' | 'kontaktor_fb' | 'fren_izin' | 'estop_basili' | 'vbat_mv'
 >;
 
 export interface EkranDurumu extends GuvenlikOzeti {
