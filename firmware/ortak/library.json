@@ -1,0 +1,6 @@
+{
+  "name": "ika_ortak",
+  "version": "0.3.0",
+  "description": "Iki ESP'nin paylastigi protokol kodu: COBS, CRC16, cerceve alici ve uretilen mesaj basligi",
+  "build": { "srcDir": "src", "includeDir": "include" }
+}
