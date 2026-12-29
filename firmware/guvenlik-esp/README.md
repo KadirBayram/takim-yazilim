@@ -1,0 +1,19 @@
+# Güvenlik ESP
+E-STOP, kontaktör, ön şarj, fren izni ve batarya gerilimini denetler. Kararlar `lib/mantik/`, donanım `lib/donanim/`.
+
+**Kurulum:** VS Code'a "PlatformIO IDE" eklentisini kur, sonra bu klasörü (`firmware/guvenlik-esp`) aç.
+
+| İş | Komut |
+|---|---|
+| Bilgisayarda test | `pio test -e native` (gcc gerekir) |
+| Tezgâh yazılımını yükle | `pio run -e tezgah -t upload` (kart içi USB-C) |
+| Yarışma yazılımını yükle | `pio run -e yarisma -t upload` |
+| Seri ekran | `pio device monitor` |
+
+**Komut satırı (USB, tek harf):** `d` durum · `o` kayıtlı olaylar · `h` HATA'yı temizle · `k` döngüyü kilitle (T-07). Yarışma yazılımında yalnızca `o` vardır.
+
+**LED (sarı, IO12):** sönük = ACILIS · 1,6 s'de bir kısa = BEKLEME · hızlı = ON_SARJ · sürekli = HAZIR · yavaş = ACIL_DUR · üç kısa = HATA
+
+**Süreler ve eşikler:** `protokol/mesajlar.yaml` → `sabitler`. Değiştirince `python protokol/uretici/uret.py` çalıştır.
+
+**Kartta doğrulanacak:** VBAT kalibrasyonu (`lib/donanim/donanim.cpp`), watchdog resetinin güç açılışından ayırt edilmesi (T-07), ön şarj süresi.

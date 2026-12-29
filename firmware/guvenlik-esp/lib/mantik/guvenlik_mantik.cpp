@@ -106,6 +106,10 @@ bool GuvenlikMantik::kontaktor_yapisik(uint32_t now_ms) const
 void GuvenlikMantik::girisleri_isle(const GuvenlikGiris &g)
 {
     // E-STOP: basma anında geçerli, bırakma için 3 ardışık 0 gerekir.
+    if (estop_ilk_) { // açılıştaki ilk okuma olduğu gibi alınır
+        estop_ilk_ = false;
+        estop_ = g.estop_durum;
+    }
     if (g.estop_durum) {
         estop_ = true;
         estop_sifir_ = 0;

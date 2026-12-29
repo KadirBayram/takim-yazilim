@@ -1,0 +1,1 @@
+{ "name": "donanim", "version": "0.1.0", "frameworks": "arduino", "build": { "flags": "-I$PROJECT_DIR/include" } }

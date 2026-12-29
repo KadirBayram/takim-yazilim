@@ -76,6 +76,7 @@ private:
     uint32_t onay_degisim_ms_ = 0;
 
     bool estop_ = true; // ilk okumaya kadar basılı say
+    bool estop_ilk_ = true;
     uint8_t estop_sifir_ = 0;
     bool fb_kapali_ = false;
     uint8_t fb_sayac_ = 0;
