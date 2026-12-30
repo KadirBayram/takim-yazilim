@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ika_ardupilot</name>
+  <version>0.1.0</version>
+  <description>ArduRover skid steer çıkışını İKA sürüş komutuna çeviren köprü</description>
+  <maintainer email="minval@example.invalid">Minval</maintainer>
+  <license>Proprietary</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>python3-pymavlink</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
