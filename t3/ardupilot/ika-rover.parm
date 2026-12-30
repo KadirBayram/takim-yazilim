@@ -1,0 +1,31 @@
+# İKA ArduRover varsayılan parametreleri. /opt/ardupilot/etc/ardupilot.parm sonuna eklenir.
+# Biçim T3 dokümanındaki gibi: AD,DEGER. Varsayılanlar yalnızca kayıtlı değer yoksa uygulanır.
+# Parametre listesi: https://ardupilot.org/rover/docs/parameters.html
+#
+# Rover (kara aracı)
+FRAME_CLASS,1
+# Skid steer: SERVO1 = sol gaz (73), SERVO3 = sağ gaz (74).
+# Bu çıkışlar motora gitmez; köprü SERVO_OUTPUT_RAW'dan okuyup SURUS_KOMUT'a çevirir.
+SERVO1_FUNCTION,73
+SERVO1_MIN,1000
+SERVO1_TRIM,1500
+SERVO1_MAX,2000
+SERVO3_FUNCTION,74
+SERVO3_MIN,1000
+SERVO3_TRIM,1500
+SERVO3_MAX,2000
+# SERIAL1 = köprünün yerel UDP hattı: MAVLink2, servo çıkışları 20 Hz (SURUS_KOMUT periyodu 50 ms)
+# (ArduPilot 4.7+ SRx adlarını MAVx_ olarak değiştirdiyse bu satır yok sayılır; köprü mesaj aralığını ayrıca kendisi ister.)
+SERIAL1_PROTOCOL,2
+SR1_RC_CHAN,20
+SR1_EXTRA1,10
+# Kumanda (SBUS) yok: RC kaybı failsafe'i kapalı.
+FS_THR_ENABLE,0
+# MAVLink GCS failsafe kapalı: YKİ kendi protokolümüzle bağlanır. Bağlantı kopunca durdurma
+# işi T3 köprüsü + kontrol ESP + güvenlik ESP zincirindedir (CLAUDE.md 5.3, şartname 7.8).
+FS_GCS_ENABLE,0
+# Failsafe eylemi: Hold (dur)
+FS_ACTION,2
+# VARSAYIM: tam gaz = HIZ_SINIRI_MM_S (3 m/s). 2 m/s seyir için gaz ~%67. Sahada ayarlanır.
+CRUISE_SPEED,2.0
+CRUISE_THROTTLE,67
