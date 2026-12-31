@@ -30,7 +30,9 @@ static uint16_t nedenleri_topla(const dm_giris_t *g) {
     uint16_t n = 0;
     if (!g->t3_baglanti) n |= IKA_ACIL_DUR_NEDENI_T3_BAGLANTI_YOK;
     if (!g->ge_baglanti) n |= IKA_ACIL_DUR_NEDENI_GE_BAGLANTI_YOK;
-    if (g->ge_acil_dur) n |= IKA_ACIL_DUR_NEDENI_ARAC_ESTOP;
+    // GE'nin bildirdigi sebep oldugu gibi alinir (telemetride dogru gorunsun).
+    // Bu bizim nedenimiz degildir, GE'ye geri gonderilmez.
+    if (g->ge_acil_dur) n |= g->ge_neden;
     return n;
 }
 
@@ -47,7 +49,7 @@ bool dm_calistir(dm_t *s, const dm_giris_t *g) {
     }
 
     uint16_t kotu = nedenleri_topla(g);
-    if (kotu) {
+    if (kotu || g->ge_acil_dur) {   // GE neden bildirmese de durulur
         s->neden |= kotu;
         if (s->durum != IKA_SISTEM_DURUMU_ACIL_DUR && s->durum != IKA_SISTEM_DURUMU_HATA) {
             gec(s, IKA_SISTEM_DURUMU_ACIL_DUR, g->simdi_ms);
@@ -139,6 +141,10 @@ void dm_cikis(const dm_t *s, dm_cikis_t *c) {
         default:
             break;
     }
+}
+
+uint16_t dm_ge_bildirim_kodu(const dm_t *s) {
+    return (uint16_t)((s->neden | s->son_hata_kodu) & DM_KE_NEDEN_MASKESI);
 }
 
 const char *dm_durum_adi(uint8_t durum) {

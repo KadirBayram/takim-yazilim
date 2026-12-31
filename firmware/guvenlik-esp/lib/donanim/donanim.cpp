@@ -1,9 +1,10 @@
 #include "donanim.h"
 #include <Preferences.h>
+#include "ayarlar.h"
 #include "pinler.h"
 
 static const uint8_t CIKISLAR[] = {ONAY_ESP, ON_SARJ, FREN_IZIN, WD_EN, WDI, LED_SAFE};
-static const uint32_t VBAT_BOLUCU = 21;
+static const uint32_t VBAT_BOLUCU = AYAR_VBAT_BOLUCU;
 
 void donanim_cikislari_sifirla()
 {
@@ -26,7 +27,7 @@ void donanim_baslat()
 // Kalibrasyon tablosu (GE-08). VARSAYIM: henüz ölçülmedi, olculen = gercek yazıldı.
 // Tezgâhta 44, 51 ve 58 V verip "durum" komutundaki ham değeri "olculen" sütununa yaz.
 struct KalibrasyonNoktasi { int32_t olculen_mv, gercek_mv; };
-static const KalibrasyonNoktasi KALIBRASYON[3] = {{44000, 44000}, {51000, 51000}, {58000, 58000}};
+static const KalibrasyonNoktasi KALIBRASYON[3] = AYAR_VBAT_KALIBRASYON;
 
 static uint32_t vbat_kalibre(int32_t olculen)
 {
@@ -66,7 +67,7 @@ void donanim_led(ika_guvenlik_durumu_t durum, uint32_t now_ms)
         0x00FF, // ACIL_DUR: yavaş yanıp söner
         0x0015, // HATA: üç kısa
     };
-    digitalWrite(LED_SAFE, (DESEN[durum] >> ((now_ms / 100) % 16)) & 1);
+    digitalWrite(LED_SAFE, (DESEN[durum] >> ((now_ms / AYAR_LED_ADIM_MS) % 16)) & 1);
 }
 
 void uart_gonder(const uint8_t *veri, size_t boy)
@@ -79,7 +80,7 @@ void uart_gonder(const uint8_t *veri, size_t boy)
 int uart_oku() { return Serial1.read(); }
 
 // --- Olay kaydı ------------------------------------------------------------
-static const uint8_t KAYIT_SAYISI = 32;
+static const uint8_t KAYIT_SAYISI = AYAR_NVS_KAYIT_SAYISI;
 static Preferences nvs;
 static uint32_t kayit_no = 0;
 

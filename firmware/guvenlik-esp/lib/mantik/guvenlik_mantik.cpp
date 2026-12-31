@@ -1,6 +1,7 @@
 #include "guvenlik_mantik.h"
+#include "ayarlar.h"
 
-static const uint8_t FILTRE_ORNEK = 3; // ardışık örnek sayısı (GE-03)
+static const uint8_t FILTRE_ORNEK = AYAR_FILTRE_ORNEK; // ardışık örnek sayısı (GE-03)
 
 void GuvenlikMantik::baslat(uint32_t now_ms, bool watchdog_reseti)
 {
@@ -129,7 +130,8 @@ void GuvenlikMantik::girisleri_isle(const GuvenlikGiris &g)
 void GuvenlikMantik::vbat_isle(uint32_t vbat_mv)
 {
     // Basit ortalama filtresi: her örnek 1/8 ağırlıkla katılır.
-    vbat_ = vbat_ilk_ ? vbat_mv : (vbat_ * 7 + vbat_mv) / 8;
+    vbat_ = vbat_ilk_ ? vbat_mv
+                      : (vbat_ * (AYAR_VBAT_ORTALAMA_N - 1) + vbat_mv) / AYAR_VBAT_ORTALAMA_N;
     vbat_ilk_ = false;
 
     if (vbat_ < IKA_VBAT_KESME_MV) {

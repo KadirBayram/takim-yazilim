@@ -8,7 +8,7 @@
 #error "TEZGAH_MODU yarisma derlemesinde kullanilamaz"
 #endif
 
-static const uint32_t GOREV_WATCHDOG_S = 1;
+static const uint32_t GOREV_WATCHDOG_S = AYAR_GOREV_WATCHDOG_S;
 static const uint32_t ISARET = 0x1CA5AFE5;
 
 static GuvenlikDugum dugum;

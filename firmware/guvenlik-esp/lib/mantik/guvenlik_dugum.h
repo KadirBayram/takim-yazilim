@@ -14,6 +14,8 @@ public:
     void baslat(uint32_t now_ms, bool watchdog_reseti, uint8_t reset_nedeni, GonderIslevi gonder, OlayIslevi olay_kaydet);
     void bayt_geldi(uint8_t bayt, uint32_t now_ms);
     const GuvenlikCikis &dongu(const GuvenlikGiris &g, uint32_t now_ms);
+    uint16_t alici_hata() const { return alici_.reddedilen; }
+    uint16_t icerik_hata() const { return icerik_red_; }
 
 private:
     void cerceve_isle(uint32_t now_ms);

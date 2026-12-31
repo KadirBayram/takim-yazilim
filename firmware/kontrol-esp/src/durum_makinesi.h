@@ -14,6 +14,7 @@ typedef struct {
     bool ge_baglanti;          // GUVENLIK_DURUM zaman asimina ugramadi (KE-04)
     bool ge_hazir;             // guvenlik durumu HAZIR
     bool ge_acil_dur;          // guvenlik ESP'si ACIL_DUR veya HATA bildiriyor
+    uint16_t ge_neden;         // GUVENLIK_DURUM.neden (GE'nin bildirdigi gercek sebep)
     bool devrilme;             // KE-18
     bool asiri_sicaklik;       // KE-19
     bool su_algilandi;         // KE-19
@@ -44,7 +45,17 @@ typedef struct {
 extern "C" {
 #endif
 
+// KE'nin KENDI urettigi acil durdurma nedenleri. GE'nin bildirdigi nedenler
+// buraya GIRMEZ: girerse iki taraf birbirinin nedenini geri besler ve
+// ACIL_DUR'dan hic cikilamaz (entegrasyon testiyle bulundu, 31.12.2026).
+#define DM_KE_NEDEN_MASKESI (IKA_ACIL_DUR_NEDENI_T3_BAGLANTI_YOK | \
+                             IKA_ACIL_DUR_NEDENI_VESC_HATASI | \
+                             IKA_ACIL_DUR_NEDENI_YAZILIM)
+
 void dm_baslat(dm_t *s, uint32_t simdi_ms);
+
+// KONTROL_DURUM.hata_kodu'na yazilacak deger: yalnizca KE kaynakli nedenler.
+uint16_t dm_ge_bildirim_kodu(const dm_t *s);
 
 // Bir cevrim calistirir. Durum degistiyse true doner (olay uretmek icin).
 bool dm_calistir(dm_t *s, const dm_giris_t *g);

@@ -199,8 +199,9 @@ static void gorev_ge(void *) {
             m.arac_hareketli = vesc_arac_hareketli(AYAR_HAREKET_RPM_ESIGI) ? 1 : 0;
             m.fren_istek = fren_istek() ? 1 : 0;
             m.lazer_acik = lazer_acik() ? 1 : 0;
-            // KE-03: kendi acil durdurma nedenlerimiz (T3 kaybi dahil) GE'ye bildirilir.
-            m.hata_kodu = (uint16_t)(g_dm.neden | g_dm.son_hata_kodu);
+            // KE-03: yalnizca KENDI acil durdurma nedenlerimiz GE'ye bildirilir.
+            // GE'nin bildirdigi nedenler geri gonderilmez (sonsuz dongu olur).
+            m.hata_kodu = dm_ge_bildirim_kodu(&g_dm);
             uint8_t c[IKA_CERCEVE_MAKS];
             hat_ge_yaz(c, ika_kontrol_durum_paketle(&m, hat_ge_sira_al(), c, sizeof(c)));
         }
@@ -248,6 +249,7 @@ static void gorev_kontrol(void *) {
         g.ge_baglanti = ge_baglanti;
         g.ge_hazir = guvenlik_hazir();
         g.ge_acil_dur = guvenlik_acil();
+        g.ge_neden = guvenlik_son()->neden;
         g.devrilme = sv->devrilme;
         g.asiri_sicaklik = sv->asiri_sicaklik;
         g.su_algilandi = sv->su_algilandi;

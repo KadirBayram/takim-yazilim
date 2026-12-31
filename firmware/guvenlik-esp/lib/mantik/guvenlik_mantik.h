@@ -1,5 +1,6 @@
 // Güvenlik ESP karar mantığı (GE-01..GE-09). Arduino başlığı içermez; zaman dışarıdan verilir.
 #pragma once
+#include "ayarlar.h"
 #include "ika_mesajlar.h"
 
 // Pinlerden okunan ham değerler (Pin Raporu Bölüm 5).
@@ -18,10 +19,10 @@ struct GuvenlikCikis {
 
 // Tezgâhta ve testte değiştirilebilen süreler. Başlangıç değerleri mesajlar.yaml'dan gelir.
 struct GuvenlikAyar {
-    uint32_t on_sarj_ms = IKA_ON_SARJ_SURE_MS;
-    uint32_t kontaktor_ms = IKA_KONTAKTOR_SURE_MS;
-    uint32_t yki_zaman_asimi_ms = IKA_YKI_GE_ZAMAN_ASIMI_MS;
-    uint32_t ke_zaman_asimi_ms = IKA_KE_GE_ZAMAN_ASIMI_MS;
+    uint32_t on_sarj_ms = AYAR_ON_SARJ_MS;
+    uint32_t kontaktor_ms = AYAR_KONTAKTOR_MS;
+    uint32_t yki_zaman_asimi_ms = AYAR_YKI_ZAMAN_ASIMI_MS;
+    uint32_t ke_zaman_asimi_ms = AYAR_KE_ZAMAN_ASIMI_MS;
 };
 
 struct Olay {
@@ -55,7 +56,7 @@ public:
 #endif
 
 private:
-    static const int OLAY_KUYRUK = 8;
+    static const int OLAY_KUYRUK = AYAR_OLAY_KUYRUK;
 
     void girisleri_isle(const GuvenlikGiris &g);
     void vbat_isle(uint32_t vbat_mv);
