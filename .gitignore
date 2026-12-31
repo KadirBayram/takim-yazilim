@@ -4,3 +4,4 @@ __pycache__/
 # C testinin derlenmiş hâli
 test_protokol
 test_protokol.exe
+.vite/

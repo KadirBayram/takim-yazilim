@@ -298,6 +298,18 @@ typedef enum {
     IKA_OLAY_KOD_TARET_EV_YOK = 24, /* konum komutu eve gitmeden geldi (deger = eksen) */
     IKA_OLAY_KOD_TARET_EV_BULUNAMADI = 25, /* deger = eksen */
     IKA_OLAY_KOD_ACILIS_RESET_NEDENI = 26, /* deger = esp_reset_reason() */
+    IKA_OLAY_KOD_T3_ZAMAN_ASIMI = 27, /* KE: T3 heartbeat gelmiyor (deger = gecen ms) */
+    IKA_OLAY_KOD_GE_ZAMAN_ASIMI = 28, /* KE: GUVENLIK_DURUM gelmiyor */
+    IKA_OLAY_KOD_GE_DURUM_DEGISTI = 29, /* deger = guvenlik_durumu */
+    IKA_OLAY_KOD_T3_CRC_HATA = 30, /* deger = toplam bozuk paket */
+    IKA_OLAY_KOD_T3_KAYIP_PAKET = 31, /* deger = toplam kayip */
+    IKA_OLAY_KOD_VESC_ENERJISIZ = 32, /* deger = motor (kontaktor acik, hata degil) */
+    IKA_OLAY_KOD_I2C_ZAMAN_ASIMI = 33, /* deger = I2C adresi */
+    IKA_OLAY_KOD_TARET_SINIR = 34, /* yazilim aci sinirina dayandi (deger = eksen) */
+    IKA_OLAY_KOD_PDB_YOK = 35, /* PDB_OK = 0, yalnizca USB beslemesi */
+    IKA_OLAY_KOD_LAZER_ACILDI = 36, /* deger = deneme sayisi */
+    IKA_OLAY_KOD_LAZER_KAPANDI = 37, /* deger = 0 sure doldu, 1 kosul bozuldu */
+    IKA_OLAY_KOD_ACILIS = 38, /* yazilim basladi */
 } ika_olay_kod_t;
 static inline bool ika_olay_kod_gecerli(uint8_t deger)
 {
@@ -329,6 +341,18 @@ static inline bool ika_olay_kod_gecerli(uint8_t deger)
     case 24:
     case 25:
     case 26:
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 35:
+    case 36:
+    case 37:
+    case 38:
         return true;
     default:
         return false;

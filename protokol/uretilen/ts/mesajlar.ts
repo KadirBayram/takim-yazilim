@@ -177,6 +177,18 @@ export const OlayKod = {
   TARET_EV_YOK: 24, // konum komutu eve gitmeden geldi (deger = eksen)
   TARET_EV_BULUNAMADI: 25, // deger = eksen
   ACILIS_RESET_NEDENI: 26, // deger = esp_reset_reason()
+  T3_ZAMAN_ASIMI: 27, // KE: T3 heartbeat gelmiyor (deger = gecen ms)
+  GE_ZAMAN_ASIMI: 28, // KE: GUVENLIK_DURUM gelmiyor
+  GE_DURUM_DEGISTI: 29, // deger = guvenlik_durumu
+  T3_CRC_HATA: 30, // deger = toplam bozuk paket
+  T3_KAYIP_PAKET: 31, // deger = toplam kayip
+  VESC_ENERJISIZ: 32, // deger = motor (kontaktor acik, hata degil)
+  I2C_ZAMAN_ASIMI: 33, // deger = I2C adresi
+  TARET_SINIR: 34, // yazilim aci sinirina dayandi (deger = eksen)
+  PDB_YOK: 35, // PDB_OK = 0, yalnizca USB beslemesi
+  LAZER_ACILDI: 36, // deger = deneme sayisi
+  LAZER_KAPANDI: 37, // deger = 0 sure doldu, 1 kosul bozuldu
+  ACILIS: 38, // yazilim basladi
 } as const;
 export type OlayKod = (typeof OlayKod)[keyof typeof OlayKod];
 
