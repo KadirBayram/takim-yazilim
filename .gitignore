@@ -5,3 +5,5 @@ __pycache__/
 test_protokol
 test_protokol.exe
 .vite/
+kabul_testleri/rapor/
+kabul_testleri/__pycache__/
