@@ -263,6 +263,15 @@ def menu(a: Arac, onaysiz: bool) -> list[Sonuc]:
             s = kosu(a, t, onaysiz)
             sonuclar = [x for x in sonuclar if x.no != s.no] + [s]
             sonuclar.sort(key=lambda x: x.no)
+        # Rapor her kosumdan sonra yazilir: pencere kapanirsa sonuc kaybolmasin.
+        yol = rapor_yaz(sonuclar, a.kaynak)
+        gecen = sum(1 for x in sonuclar if x.gecti)
+        baslik(f"SONUC: {gecen}/{len(sonuclar)} gecti")
+        for x in sonuclar:
+            sure = f"{x.sure_ms} ms" if x.sure_ms is not None else "-"
+            yaz(f"  {x.no}  {'GECTI' if x.gecti else 'KALDI':5}  {sure:>8}  {x.ad}")
+        yaz(f"\nRapor: {yol}")
+        onay("Menuye donmek icin Enter'a bas.", onaysiz)
 
 
 # -------------------------------------------------------------------- ana

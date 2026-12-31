@@ -68,7 +68,8 @@ T-10'da lazer cikisina LED takmak guvenlidir.
 
 ## Rapor
 
-Her kosumun sonunda `rapor/kabul-YYYYAAGG-SSDD.md` ve `.csv` yazilir.
+Her kosumun sonunda `rapor/kabul-YYYYAAGG-SSDD.md` ve `.csv` yazilir; menuden
+`r` ile istedigin an da yazdirabilirsin.
 Markdown tablosu dogrudan teknik kontrol dosyasina konabilir.
 
 ## --sahte modu
